@@ -5,7 +5,7 @@ local _, ns = ...
 local Lw = {}
 ns.Loot = Lw
 
-local issecret = issecretvalue or function() return false end
+local function issecret(v) local f = issecretvalue return f ~= nil and f(v) or false end
 
 local FORMATS = {
     { "LOOT_ROLL_WON_NO_SPAM_NEED", "won", "need", { "player", "roll", "item" } },
@@ -123,4 +123,42 @@ function Lw:OnLoot(text)
         if c == lclass then return nil end
     end
     return { player = r.player, class = file, lclass = lclass, item = r.item, classes = table.concat(classes, ", "), unit = unit }
+end
+
+-- Same check from the game's loot history (C_LootHistory), which keeps working
+-- when the loot chat lines are hidden (secret) inside instances.
+local seen = {}
+local function Plain(v) return v ~= nil and not issecret(v) end
+function Lw:FromDrop(info, id)
+    if type(info) ~= "table" or not Plain(info.itemHyperlink) then return nil end
+    local w = info.winner
+    if type(w) ~= "table" or not Plain(w.playerName) or (w.state ~= 0 and w.state ~= 1) then return nil end
+    if id then
+        if seen[id] then return nil end
+        seen[id] = true
+    end
+    local item = info.itemHyperlink
+    local classes = Lw:ItemClasses(item)
+    if not classes or #classes == 0 then return nil end
+    local unit, lclass, file = Lw:Member(w.playerName)
+    file = file or (Plain(w.playerClass) and w.playerClass) or nil
+    if not lclass and file then
+        lclass = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file]) or nil
+    end
+    if not lclass then return nil end
+    local female = LOCALIZED_CLASS_NAMES_FEMALE and file and LOCALIZED_CLASS_NAMES_FEMALE[file]
+    for _, c in ipairs(classes) do
+        if c == lclass or c == female then return nil end
+    end
+    return { player = w.playerName, class = file, lclass = lclass, item = item, classes = table.concat(classes, ", "), unit = unit }
+end
+
+-- Don't suggest twice when both the chat line and the history report the same win.
+local recent = {}
+function Lw:Once(s)
+    local k = (s.player or "") .. "|" .. (s.item or "")
+    local now = time()
+    if recent[k] and now - recent[k] < 600 then return false end
+    recent[k] = now
+    return true
 end

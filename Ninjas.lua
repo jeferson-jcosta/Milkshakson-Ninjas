@@ -400,10 +400,11 @@ local function HookTooltip()
     end)
 end
 
-function ns:OnLoot(text)
+function ns:OnLoot(text, drop, id)
     if not settings.suggest then return end
-    local s = Loot:OnLoot(text)
-    if not s then return end
+    local s
+    if drop then s = Loot:FromDrop(drop, id) else s = Loot:OnLoot(text) end
+    if not s or not Loot:Once(s) then return end
     local who = s.player
     local nm, realm = Store.Split(who)
     if Store:Find(nm, realm) then
@@ -440,10 +441,20 @@ ev:SetScript("OnEvent", function(self, event, ...)
         ns:ApplyLocale(settings.locale)
         Build()
         HookTooltip()
-        for _, e in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "CHAT_MSG_LOOT" }) do pcall(self.RegisterEvent, self, e) end
+        for _, e in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "CHAT_MSG_LOOT", "LOOT_HISTORY_UPDATE_DROP" }) do pcall(self.RegisterEvent, self, e) end
         ns:BuildOptions(settings)
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
         ns:CheckGroup()
+    elseif event == "LOOT_HISTORY_UPDATE_DROP" then
+        local enc, list = ...
+        local H = C_LootHistory
+        if H and H.GetSortedInfoForDrop then
+            local ok, info = pcall(H.GetSortedInfoForDrop, enc, list)
+            if ok and info then
+                local ok2, err = pcall(ns.OnLoot, ns, nil, info, tostring(enc) .. ":" .. tostring(list))
+                if not ok2 then geterrorhandler()(err) end
+            end
+        end
     elseif event == "CHAT_MSG_LOOT" then
         local ok, err = pcall(ns.OnLoot, ns, (...))
         if not ok then geterrorhandler()(err) end
