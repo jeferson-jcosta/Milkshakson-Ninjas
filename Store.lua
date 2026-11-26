@@ -30,8 +30,17 @@ function S:DB() return db end
 function S:Settings() return db.settings end
 
 -- "Name", "Name-Realm", "Name Realm" -> name, realm (realm nil = same realm / unknown)
+function S.Clean(s)
+    s = tostring(s or "")
+    s = s:gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    s = s:gsub("[%[%]<>:,;\"']", " "):gsub("^%s+", ""):gsub("%s+$", "")
+    -- "Name-Realm Name" keeps the realm (realms can have spaces); else just the nick.
+    if s:find("-", 1, true) then return (s:gsub("%s*%-%s*", "-")) end
+    return (s:match("^(%S+)") or "")
+end
+
 function S.Split(full)
-    full = (full or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    full = S.Clean(full)
     local name, realm = full:match("^([^%-]+)%-(.+)$")
     if not name then name = full end
     return name, (realm and realm ~= "") and realm or nil

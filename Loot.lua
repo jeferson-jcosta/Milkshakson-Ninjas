@@ -92,7 +92,7 @@ function Lw:Member(name)
     end
     for _, u in ipairs(units) do
         local ok, n = pcall(UnitName, u)
-        if ok and n and not issecret(n) and (n == name or n == short) then
+        if ok and n and not issecret(n) and (n == name or n == short or n:lower() == (short or ""):lower()) then
             local _, lclass, file = pcall(UnitClass, u)
             return u, lclass, file
         end
