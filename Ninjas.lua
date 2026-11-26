@@ -57,7 +57,7 @@ local function Dialog(text, fields, onOK, okText)
         dialog = CreateFrame("Frame", "MilkshaksonNinjasDialog", UIParent, "BackdropTemplate")
         dialog:SetSize(360, 160)
         dialog:SetPoint("CENTER", 0, 140)
-        dialog:SetFrameStrata("DIALOG")
+        dialog:SetFrameStrata("FULLSCREEN_DIALOG")
         dialog:EnableMouse(true)
         Backdrop(dialog, 0.95)
         dialog.text = dialog:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -323,6 +323,10 @@ end
 function ns:Toggle(show)
     if not frame then return end
     if show == nil then show = not frame:IsShown() end
+    -- Above the Settings window when opened from Options (it is HIGH strata).
+    local onTop = SettingsPanel and SettingsPanel:IsShown()
+    frame:SetFrameStrata(onTop and "DIALOG" or "MEDIUM")
+    if show then frame:Raise() end
     frame:SetShown(show)
 end
 
