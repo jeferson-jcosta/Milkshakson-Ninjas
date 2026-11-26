@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: Milkshakson - Ninjas
+## Category: Milkshakson
+## Notes: Your list of loot ninjas: warns when one is in your group, marks them on tooltips, and suggests marking whoever wins by Need an item that is not for their class.
+## Notes-ptBR: Sua lista de ninjas de loot: avisa quando um está no seu grupo, marca no tooltip e sugere marcar quem ganha por Need um item que não é da classe dele.
+## Author: JJC
+## Version: 0.1.0
+## IconTexture: Interface\Icons\Ability_Stealth
+## SavedVariables: MilkshaksonNinjasDB
+## AddonCompartmentFunc: MilkshaksonNinjas_OnAddonCompartmentClick
+
+Libs\MilkshaksonUI.lua
+
+# Locale system + English (required)
+Locales\Locales.lua
+Locales\enUS.lua
+
+# Language packs (optional)
+Locales\ptBR.lua
+
+Store.lua
+Loot.lua
+Ninjas.lua
+Options.lua
