@@ -101,6 +101,7 @@ local function Dialog(text, fields, onOK, okText)
         dialog.labels[i]:SetText(f and f[1] or "")
         dialog.edits[i]:SetText(f and f[2] or "")
     end
+    if ns.Theme and not rawget(dialog, "themed") then dialog.themed = true; ns.Theme:Skin(dialog, "window", 0); ns.Theme:Skin(dialog, "tree") end
     dialog.ok:SetText(okText or OKAY or "OK")
     dialog.onOK = onOK
     dialog:Show()
@@ -211,6 +212,7 @@ function ns:Copy(title, text)
         f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         f.hint:SetPoint("TOPLEFT", ed, "BOTTOMLEFT", -4, -8)
         f.edit = ed
+        if ns.Theme then ns.Theme:Skin(f, "window", 0) end
         copyBox = f
     end
     local f = copyBox
@@ -345,6 +347,7 @@ local function Build()
     local band = frame:CreateTexture(nil, "ARTWORK")
     band:SetPoint("TOPLEFT", 4, -4); band:SetPoint("TOPRIGHT", -4, -4); band:SetHeight(30)
     band:SetColorTexture(0.45, 0.06, 0.06, 0.55)
+    if ns.Theme then ns.Theme:Skin(band, "accent", 0.3) end
     local logo = frame:CreateTexture(nil, "OVERLAY")
     logo:SetSize(22, 22)
     logo:SetPoint("LEFT", band, "LEFT", 8, 0)
@@ -353,6 +356,7 @@ local function Build()
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
     title:SetText(L.TITLE)
+    if ns.Theme then ns.Theme:Skin(title, "title") end
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("RIGHT", band, "RIGHT", 2, 0)
     local opt = CreateFrame("Button", "MilkshaksonNinjasOptions", frame)
@@ -510,6 +514,12 @@ local function Build()
     bar.thumb:SetWidth(6)
     bar.thumb:SetColorTexture(0.8, 0.2, 0.2, 0.8)
     frame.bar = bar
+    if ns.Theme then
+        ns.Theme:Skin(frame, "window", 220)
+        ns.Theme:Skin(listBox, "box")
+        ns.Theme:Skin(bar.thumb, "accent", 0.8)
+        ns.Theme:Skin(frame, "tree")
+    end
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", function(_, d) offset = offset - d * 3; Refresh() end)
     frame:ClearAllPoints()
@@ -610,6 +620,7 @@ ev:SetScript("OnEvent", function(self, event, ...)
         Store:Init()
         settings = Store:Settings()
         ns:ApplyLocale(settings.locale)
+        if ns.Theme then ns.Theme:Init(settings) end
         Build()
         HookTooltip()
         for _, e in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "CHAT_MSG_LOOT", "LOOT_HISTORY_UPDATE_DROP" }) do pcall(self.RegisterEvent, self, e) end

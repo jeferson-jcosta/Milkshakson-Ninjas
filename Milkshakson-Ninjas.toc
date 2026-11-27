@@ -17,6 +17,7 @@ Locales\enUS.lua
 
 # Language packs (optional)
 Locales\ptBR.lua
+Theme.lua
 
 Store.lua
 Loot.lua

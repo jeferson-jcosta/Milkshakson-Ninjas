@@ -137,6 +137,7 @@ local function Box(i)
     f.greed:SetPoint("LEFT", f.need, "RIGHT", 6, 0)
     f.pass:SetPoint("LEFT", f.greed, "RIGHT", 6, 0)
     f.r = false
+    if ns.Theme then ns.Theme:Skin(f, "window", 0); ns.Theme:Skin(f, "tree") end
     f:Hide()
     pool[i] = f
     return f
