@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
+- **About** button in Options: what the addon does and its commands, in your language (same text as the GitHub and CurseForge pages). MilkshaksonUI v11.
+- First public release (GitHub + CurseForge). **What's new** popup after updates (Options > "What's new").
 - **Alliance / Horde theme** for the windows (Options > Appearance: my faction / Alliance blue / Horde red), like Trader and Phone.
 - **Ninja list restyled**: dark window with a red title band, ninja icon, options gear and close; nick box + Add and a search box with a magnifier; rows with the class color bar and icon, name - realm, a red badge with how many items they took, the reason, and the last item with its date on the right; striped rows, hover highlight, thin scroll bar. Icon buttons per row: **copy the reason** (opens it selected, Ctrl+C), edit the reason, remove.
 - Good loot alert restyled as a loot toast: quality accent bar and glow, icon with a quality border, "GOOD LOOT" label, name in the quality color, reasons as colored pills, a thin bar with the time left; slides in, fades out; stays while the mouse is over it. Hover shows the item tooltip (falls back to the item ID), Shift+click links it in chat. The test uses an item you wear.

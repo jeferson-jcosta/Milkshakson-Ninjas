@@ -38,6 +38,8 @@ function ns:BuildOptions(db)
     UI:Slider(p, L.CFG_ROLL_LAST, 0, 30, 1, "%d s", function() return db.rollLastSec end, function(v) db.rollLastSec = v end, L.CFG_ROLL_LAST_TIP)
     UI:Buttons(p, { { L.CFG_ROLL_TEST, function() ns.Roll:Test() end } })
 
+    UI:Buttons(p, { { L.ABOUT, function() if ns.ShowAbout then ns:ShowAbout() end end }, { L.WHATS_NEW, function() if ns.ShowWhatsNew then ns:ShowWhatsNew(true) end end } })
+
     UI:Section(p, L.CFG_LOOK)
     UI:Note(p, L.CFG_THEME)
     UI:Radio(p, { { "auto", L.CFG_THEME_AUTO }, { "alliance", L.CFG_THEME_ALLIANCE }, { "horde", L.CFG_THEME_HORDE } },
