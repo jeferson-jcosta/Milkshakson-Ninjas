@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Good loot alert**: an item you receive of the chosen rarity or better (Rare by default), Bind on Equip, or an upgrade (Pawn, else item level) shows at the top of the screen for a while (12 s, drag to move, click to close, hover for the tooltip), with a sound; also in Milkshakson-Phone's Loot rolls chat when Phone is installed. Options section "Good loot".
+- **Roll helper** (suggests, never rolls for you): on a group roll for a Bind on Equip item (option: every item) a box shows the item, each member's choice as it comes in and, once everyone else chose, the suggestion — someone Need -> Need, else Greed (all passed -> Greed or Pass, option); with few seconds left it suggests with what it has. Need / Greed / Pass buttons on the box roll with your click. Options section "Roll helper". `/ninja loot`, `/ninja roll` test them.
 - Options: changing the language changes the options page right away (it used to need /reload) — MilkshaksonUI v9.
 
 ## 0.1.0

@@ -9,6 +9,15 @@ local DEFAULTS = {
     tooltip = true,       -- NINJA line on the player's tooltip
     suggest = true,       -- suggest marking whoever wins by Need an item not for their class
     sound = true,
+    lootAlert = true,     -- good loot you receive shows on screen
+    lootQuality = 3,      -- 0 off, 2 uncommon, 3 rare, 4 epic: this rarity or better counts as good
+    lootBoE = true,       -- Bind on Equip counts as good
+    lootUpgrade = true,   -- an upgrade (Pawn, else item level) counts as good
+    lootSeconds = 12,     -- how long each line stays
+    rollHelper = true,    -- roll box: the group's choices + a suggestion (never rolls by itself)
+    rollBoEOnly = true,   -- only for Bind on Equip items
+    rollAllPass = "greed", -- suggestion when everyone else passed: greed / pass
+    rollLastSec = 8,      -- seconds left: suggest with the choices so far
     point = nil, winPoint = nil, locale = nil,
 }
 S.DEFAULTS = DEFAULTS

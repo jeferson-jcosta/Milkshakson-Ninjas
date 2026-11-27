@@ -360,8 +360,10 @@ function ns:Toggle(show)
 end
 
 function ns:ResetPositions()
-    settings.point, settings.winPoint = nil, nil
+    settings.point, settings.winPoint, settings.lootPoint, settings.rollPoint = nil, nil, nil, nil
     if frame then frame:ClearAllPoints(); frame:SetPoint("CENTER") end
+    if ns.Good then ns.Good:Place() end
+    if ns.Roll then ns.Roll.Place() end
     Say(L.RESET)
 end
 
@@ -485,6 +487,10 @@ SlashCmdList.MILKSHAKSONNINJAS = function(msg)
         ns:OpenOptions()
     elseif cmd == "test" then
         ns:Test()
+    elseif cmd == "loot" then
+        ns.Good:Test()
+    elseif cmd == "roll" then
+        ns.Roll:Test()
     elseif cmd == "reset" then
         ns:ResetPositions()
     elseif cmd == "lang" then

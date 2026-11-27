@@ -20,5 +20,7 @@ Locales\ptBR.lua
 
 Store.lua
 Loot.lua
+Good.lua
+Roll.lua
 Ninjas.lua
 Options.lua

@@ -20,6 +20,24 @@ function ns:BuildOptions(db)
         { L.CFG_RESET, function() ns:ResetPositions() end },
     })
 
+    UI:Section(p, L.CFG_LOOT)
+    UI:Check(p, L.CFG_LOOT_ON, L.CFG_LOOT_TIP, function() return db.lootAlert end, function(v) db.lootAlert = v end)
+    UI:Note(p, L.CFG_LOOT_Q)
+    UI:Radio(p, { { 0, L.Q_OFF }, { 2, ITEM_QUALITY2_DESC or "Uncommon" }, { 3, ITEM_QUALITY3_DESC or "Rare" }, { 4, ITEM_QUALITY4_DESC or "Epic" } },
+        function() return db.lootQuality end, function(v) db.lootQuality = v end)
+    UI:Check(p, L.CFG_LOOT_BOE, nil, function() return db.lootBoE end, function(v) db.lootBoE = v end)
+    UI:Check(p, L.CFG_LOOT_UP, L.CFG_LOOT_UP_TIP, function() return db.lootUpgrade end, function(v) db.lootUpgrade = v end)
+    UI:Slider(p, L.CFG_LOOT_SEC, 3, 60, 1, "%d s", function() return db.lootSeconds end, function(v) db.lootSeconds = v end)
+    UI:Buttons(p, { { L.CFG_LOOT_TEST, function() ns.Good:Test() end } })
+
+    UI:Section(p, L.CFG_ROLL)
+    UI:Check(p, L.CFG_ROLL_ON, L.CFG_ROLL_TIP, function() return db.rollHelper end, function(v) db.rollHelper = v end)
+    UI:Check(p, L.CFG_ROLL_BOE, nil, function() return db.rollBoEOnly end, function(v) db.rollBoEOnly = v end)
+    UI:Note(p, L.CFG_ROLL_ALLPASS)
+    UI:Radio(p, { { "greed", L.R_GREED }, { "pass", L.R_PASS } }, function() return db.rollAllPass end, function(v) db.rollAllPass = v end)
+    UI:Slider(p, L.CFG_ROLL_LAST, 0, 30, 1, "%d s", function() return db.rollLastSec end, function(v) db.rollLastSec = v end, L.CFG_ROLL_LAST_TIP)
+    UI:Buttons(p, { { L.CFG_ROLL_TEST, function() ns.Roll:Test() end } })
+
     UI:Section(p, L.CFG_LANGUAGE)
     UI:Language(p, ns, db, R)
     UI:Support(p)
