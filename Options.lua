@@ -23,7 +23,7 @@ function ns:BuildOptions(db)
     UI:Section(p, L.CFG_LOOT)
     UI:Check(p, L.CFG_LOOT_ON, L.CFG_LOOT_TIP, function() return db.lootAlert end, function(v) db.lootAlert = v end)
     UI:Note(p, L.CFG_LOOT_Q)
-    UI:Radio(p, { { 0, L.Q_OFF }, { 2, ITEM_QUALITY2_DESC or "Uncommon" }, { 3, ITEM_QUALITY3_DESC or "Rare" }, { 4, ITEM_QUALITY4_DESC or "Epic" } },
+    UI:Radio(p, { { 0, L.Q_OFF }, { 2, L.Q2 }, { 3, L.Q3 }, { 4, L.Q4 } },
         function() return db.lootQuality end, function(v) db.lootQuality = v end)
     UI:Check(p, L.CFG_LOOT_BOE, nil, function() return db.lootBoE end, function(v) db.lootBoE = v end)
     UI:Check(p, L.CFG_LOOT_UP, L.CFG_LOOT_UP_TIP, function() return db.lootUpgrade end, function(v) db.lootUpgrade = v end)

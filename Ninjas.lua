@@ -424,7 +424,7 @@ function ns:OnLoot(text, drop, id)
 end
 
 function ns:Test()
-    Box(L.SUGGEST:format(L.TEST_NAME, "Rogue", "|cffa335ee|Hitem:16912::::|h[Netherwind Pants]|h|r", "Mage"), L.MARK, function()
+    Box(L.SUGGEST:format(L.TEST_NAME, L.TEST_CLASS1, "|cffa335ee|Hitem:16912::::|h[Netherwind Pants]|h|r", L.TEST_CLASS2), L.MARK, function()
         Say(L.TEST_DONE)
     end)
 end

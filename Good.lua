@@ -74,7 +74,7 @@ function G:Check(link, count)
     local minQ = tonumber(s.lootQuality) or 3
     if minQ > 0 and it.quality >= minQ then
         local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[it.quality]
-        local qn = _G["ITEM_QUALITY" .. it.quality .. "_DESC"] or L.QUALITY
+        local qn = L["Q" .. it.quality]
         why[#why + 1] = (c and c.hex or "") .. qn .. (c and "|r" or "")
     end
     if s.lootBoE ~= false and it.bind == 2 then why[#why + 1] = "|cff66ccff" .. L.GOOD_BOE .. "|r" end
@@ -281,5 +281,5 @@ end)
 function G:Test()
     local link = "|cffa335ee|Hitem:16912::::|h[Netherwind Pants]|h|r"
     G:Show({ link = link, count = 1, it = { name = "Netherwind Pants", texture = 132691, quality = 4 },
-        why = { "|cffa335ee" .. (ITEM_QUALITY4_DESC or "Epic") .. "|r", "|cff66ccff" .. ns.L.GOOD_BOE .. "|r", "|cff40ff40" .. ns.L.GOOD_UPGRADE .. "|r" } })
+        why = { "|cffa335ee" .. ns.L.Q4 .. "|r", "|cff66ccff" .. ns.L.GOOD_BOE .. "|r", "|cff40ff40" .. ns.L.GOOD_UPGRADE .. "|r" } })
 end

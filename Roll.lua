@@ -130,9 +130,9 @@ local function Box(i)
     end
     f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     f.hint:SetJustifyH("LEFT")
-    f.need = Button(f, NEED_TEXT or L.R_NEED, NEED)   -- NEED_TEXT etc. are the game's own words
-    f.greed = Button(f, GREED_TEXT or L.R_GREED, GREED)
-    f.pass = Button(f, PASS or L.R_PASS, PASS)
+    f.need = Button(f, L.R_NEED, NEED)   -- the addon's language, not the game client's
+    f.greed = Button(f, L.R_GREED, GREED)
+    f.pass = Button(f, L.R_PASS, PASS)
     f.need:SetPoint("BOTTOMLEFT", 10, 8)
     f.greed:SetPoint("LEFT", f.need, "RIGHT", 6, 0)
     f.pass:SetPoint("LEFT", f.greed, "RIGHT", 6, 0)
@@ -154,6 +154,7 @@ R.Place = Place
 function R:Draw(f, r)
     local L = ns.L
     f.r = r
+    f.need:SetText(L.R_NEED); f.greed:SetText(L.R_GREED); f.pass:SetText(L.R_PASS)
     f.icon:SetTexture(r.texture or 134400)
     f.name:SetText(r.link or r.name or "?")
     local list = r.members
@@ -375,11 +376,12 @@ function R:Test()
     local now = GetTime and GetTime() or 0
     rolls.test = { id = "test", link = "|cff1eff00|Hitem:6382::::|h[Forest Leather Belt]|h|r", texture = 132493,
         canNeed = true, canGreed = true, start = now, ends = now + 30,
-        members = { { name = "Fulano", class = "ROGUE" }, { name = "Ciclano", class = "MAGE" }, { name = "Beltrano", class = "PRIEST" } },
-        choices = { Fulano = GREED } }
+        members = { { name = ns.L.TEST_P1, class = "ROGUE" }, { name = ns.L.TEST_P2, class = "MAGE" }, { name = ns.L.TEST_P3, class = "PRIEST" } },
+        choices = { [ns.L.TEST_P1] = GREED } }
+    local p2, p3 = ns.L.TEST_P2, ns.L.TEST_P3
     R:Layout()
     if C_Timer and C_Timer.After then
-        C_Timer.After(3, function() if rolls.test then rolls.test.choices.Ciclano = NEED; R:Layout() end end)
-        C_Timer.After(6, function() if rolls.test then rolls.test.choices.Beltrano = PASS; R:Layout() end end)
+        C_Timer.After(3, function() if rolls.test then rolls.test.choices[p2] = NEED; R:Layout() end end)
+        C_Timer.After(6, function() if rolls.test then rolls.test.choices[p3] = PASS; R:Layout() end end)
     end
 end
