@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Ninja list restyled**: dark window with a red title band, ninja icon, options gear and close; nick box + Add and a search box with a magnifier; rows with the class color bar and icon, name - realm, a red badge with how many items they took, the reason, and the last item with its date on the right; striped rows, hover highlight, thin scroll bar. Icon buttons per row: **copy the reason** (opens it selected, Ctrl+C), edit the reason, remove.
 - Good loot alert restyled as a loot toast: quality accent bar and glow, icon with a quality border, "GOOD LOOT" label, name in the quality color, reasons as colored pills, a thin bar with the time left; slides in, fades out; stays while the mouse is over it. Hover shows the item tooltip (falls back to the item ID), Shift+click links it in chat. The test uses an item you wear.
 - Texts follow the language chosen in the addon (test names, roll buttons, rarity names), not the game client's.
 - **Good loot alert**: an item you receive of the chosen rarity or better (Rare by default), Bind on Equip, or an upgrade (Pawn, else item level) shows at the top of the screen for a while (12 s, drag to move, click to close, hover for the tooltip), with a sound; also in Milkshakson-Phone's Loot rolls chat when Phone is installed. Options section "Good loot".

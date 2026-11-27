@@ -7,8 +7,8 @@ local L = ns.L
 local Store, Loot = ns.Store, ns.Loot
 
 local PREFIX = "|cffff3030[Ninjas]|r "
-local W, H = 520, 400
-local ROWS, ROW_H = 11, 28
+local W, H = 580, 470
+local ROWS, ROW_H = 8, 42
 local issecret = issecretvalue or function() return false end
 
 local settings
@@ -170,11 +170,69 @@ local function Tooltip(owner, e)
     GameTooltip:SetText(Full(e), r, g, b)
     if e.reason then GameTooltip:AddLine(e.reason, 1, 0.5, 0.5, true) end
     GameTooltip:AddLine(L.ADDED:format(date("%d/%m/%Y", e.added or 0), e.by or "-"), 0.8, 0.8, 0.8)
+    if e.items and #e.items > 0 then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L.ITEMS_TAKEN, 1, 0.82, 0)
+    end
     for i = #(e.items or {}), 1, -1 do
         local it = e.items[i]
         GameTooltip:AddDoubleLine(it.link or "?", date("%d/%m", it.t or 0) .. (it.zone and (" - " .. it.zone) or ""), 1, 1, 1, 0.7, 0.7, 0.7)
     end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(L.ROW_HINT, 0.6, 0.6, 0.6, true)
     GameTooltip:Show()
+end
+
+-- Copy box: addons can't write to the clipboard, so the text opens selected
+-- and Ctrl+C copies it.
+local copyBox
+function ns:Copy(title, text)
+    if not copyBox then
+        local f = CreateFrame("Frame", "MilkshaksonNinjasCopy", UIParent, "BackdropTemplate")
+        f:SetSize(420, 96)
+        f:SetPoint("CENTER", 0, 120)
+        f:SetFrameStrata("FULLSCREEN_DIALOG")
+        f:EnableMouse(true)
+        Backdrop(f, 0.96)
+        f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        f.title:SetPoint("TOPLEFT", 14, -12)
+        f.title:SetPoint("RIGHT", -34, 0)
+        f.title:SetJustifyH("LEFT")
+        local x = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+        x:SetPoint("TOPRIGHT", -2, -2)
+        local ed = CreateFrame("EditBox", "MilkshaksonNinjasCopyEdit", f, "InputBoxTemplate")
+        ed:SetSize(388, 22)
+        ed:SetPoint("TOPLEFT", 18, -36)
+        ed:SetAutoFocus(false)
+        ed:SetScript("OnEscapePressed", function() f:Hide() end)
+        ed:SetScript("OnEnterPressed", function() f:Hide() end)
+        ed:SetScript("OnTextChanged", function(self, user) if user and f.text then self:SetText(f.text); self:HighlightText() end end)
+        ed:SetScript("OnKeyUp", function(_, key) if key == "C" and IsControlKeyDown and IsControlKeyDown() then f.hint:SetText(L.COPIED) end end)
+        f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        f.hint:SetPoint("TOPLEFT", ed, "BOTTOMLEFT", -4, -8)
+        f.edit = ed
+        copyBox = f
+    end
+    local f = copyBox
+    f.text = text or ""
+    f.title:SetText(title or "")
+    f.hint:SetText(L.COPY_HINT)
+    f:Show()
+    f:Raise()
+    f.edit:SetText(f.text)
+    f.edit:SetFocus()
+    f.edit:HighlightText()
+end
+
+local function ClassIcon(tex, class)
+    local coords = class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+    if coords then
+        tex:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+        tex:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+    else
+        tex:SetTexture("Interface\\Icons\\Ability_Stealth")
+        tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
 end
 
 local function Refresh()
@@ -188,23 +246,55 @@ local function Refresh()
         rowEntry[i] = e
         if not e then row:Hide() else
             row:Show()
-            local coords = e.class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[e.class]
-            if coords then
-                row.icon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
-                row.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-            else
-                row.icon:SetTexture("Interface\\Icons\\Ability_Stealth")
-                row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-            end
+            ClassIcon(row.icon, e.class)
             local r, g, b = ClassColor(e.class)
-            row.name:SetText(Full(e))
+            row.accent:SetColorTexture(r, g, b, 0.9)
+            row.name:SetText(e.name or "?")
             row.name:SetTextColor(r, g, b)
+            row.realm:SetText(e.realm and ("- " .. e.realm) or "")
+            row.reason:SetText(e.reason and e.reason ~= "" and e.reason or ("|cff777777" .. L.NO_REASON .. "|r"))
             local last = e.items and e.items[#e.items]
-            row.info:SetText((e.reason or L.NO_REASON) .. (last and ("  " .. last.link) or ""))
+            row.last:SetText(last and last.link or "")
+            row.when:SetText(last and date("%d/%m", last.t or 0) or date("%d/%m", e.added or 0))
+            local nItems = e.items and #e.items or 0
+            row.badge:SetShown(nItems > 0)
+            row.badge.text:SetText(nItems)
+            row.copy:SetEnabled(e.reason ~= nil and e.reason ~= "")
         end
+    end
+    -- scroll bar
+    local maxOff = math.max(0, #list - ROWS)
+    frame.bar:SetShown(maxOff > 0)
+    if maxOff > 0 then
+        frame.bar.thumb:SetHeight(math.max(20, frame.bar:GetHeight() * ROWS / #list))
+        frame.bar.thumb:ClearAllPoints()
+        frame.bar.thumb:SetPoint("TOP", frame.bar, "TOP", 0, -(frame.bar:GetHeight() - frame.bar.thumb:GetHeight()) * offset / maxOff)
     end
 end
 ns.Refresh = Refresh
+
+local function IconButton(parent, tex, tip, w)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(w or 22, w or 22)
+    b.tex = b:CreateTexture(nil, "ARTWORK")
+    b.tex:SetPoint("CENTER")
+    b.tex:SetSize((w or 22) - 4, (w or 22) - 4)
+    b.tex:SetTexture(tex)
+    b.tex:SetVertexColor(0.8, 0.8, 0.8)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.12)
+    b:SetScript("OnEnter", function(self)
+        self.tex:SetVertexColor(1, 1, 1)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(tip, 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function(self) self.tex:SetVertexColor(0.8, 0.8, 0.8); GameTooltip:Hide() end)
+    b:SetScript("OnDisable", function(self) self.tex:SetDesaturated(true); self.tex:SetAlpha(0.3) end)
+    b:SetScript("OnEnable", function(self) self.tex:SetDesaturated(false); self.tex:SetAlpha(1) end)
+    return b
+end
 
 local function TargetInfo()
     if not Safe(UnitIsPlayer, "target") then return nil end
@@ -234,7 +324,12 @@ local function Build()
     frame = CreateFrame("Frame", "MilkshaksonNinjasFrame", UIParent, "BackdropTemplate")
     frame:SetSize(W, H)
     frame:SetClampedToScreen(true)
-    Backdrop(frame, 0.88)
+    if frame.SetBackdrop then
+        frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+        frame:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
+        frame:SetBackdropBorderColor(0.6, 0.15, 0.15, 0.9)
+    end
     frame:SetMovable(true)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
@@ -246,22 +341,39 @@ local function Build()
     end)
     frame:SetScript("OnShow", Refresh)
     tinsert(UISpecialFrames, "MilkshaksonNinjasFrame")
-    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", 12, -10)
+    -- title bar: red band, ninja icon, title, gear, close
+    local band = frame:CreateTexture(nil, "ARTWORK")
+    band:SetPoint("TOPLEFT", 4, -4); band:SetPoint("TOPRIGHT", -4, -4); band:SetHeight(30)
+    band:SetColorTexture(0.45, 0.06, 0.06, 0.55)
+    local logo = frame:CreateTexture(nil, "OVERLAY")
+    logo:SetSize(22, 22)
+    logo:SetPoint("LEFT", band, "LEFT", 8, 0)
+    logo:SetTexture("Interface\\Icons\\Ability_Stealth")
+    logo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
     title:SetText(L.TITLE)
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", 0, 0)
-    -- Paste a nick (Ctrl+V) and press Enter / Add. Empty = your target.
+    close:SetPoint("RIGHT", band, "RIGHT", 2, 0)
+    local opt = CreateFrame("Button", "MilkshaksonNinjasOptions", frame)
+    opt:SetSize(18, 18)
+    opt:SetPoint("RIGHT", close, "LEFT", -2, 0)
+    opt:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+    opt:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    opt:SetScript("OnClick", function() ns:OpenOptions() end)
+    opt:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(L.OPTIONS, 1, 1, 1); GameTooltip:Show() end)
+    opt:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- toolbar: paste a nick (Ctrl+V) and Enter / Add (empty = your target); search on the right
     local nick = CreateFrame("EditBox", "MilkshaksonNinjasNick", frame, "InputBoxTemplate")
-    nick:SetSize(140, 20)
-    nick:SetPoint("TOPLEFT", 16, -33)
+    nick:SetSize(170, 22)
+    nick:SetPoint("TOPLEFT", 20, -46)
     nick:SetAutoFocus(false)
     local hint = nick:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("LEFT", 2, 0)
     hint:SetText(L.NICK_HINT)
     nick.hint = hint
     local add = CreateFrame("Button", "MilkshaksonNinjasAdd", frame, "UIPanelButtonTemplate")
-    add:SetSize(80, 22)
+    add:SetSize(96, 22)
     add:SetPoint("LEFT", nick, "RIGHT", 6, 0)
     add:SetText(L.ADD)
     local function AddClick()
@@ -284,54 +396,67 @@ local function Build()
     nick:SetScript("OnEnterPressed", AddClick)
     nick:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     nick:SetScript("OnTextChanged", function(self) self.hint:SetShown((self:GetText() or "") == "") end)
-    local opt = CreateFrame("Button", "MilkshaksonNinjasOptions", frame, "UIPanelButtonTemplate")
-    opt:SetSize(80, 22)
-    opt:SetPoint("LEFT", add, "RIGHT", 6, 0)
-    opt:SetText(L.OPTIONS)
-    opt:SetScript("OnClick", function() ns:OpenOptions() end)
     search = CreateFrame("EditBox", "MilkshaksonNinjasSearch", frame, "InputBoxTemplate")
-    search:SetSize(130, 20)
-    search:SetPoint("TOPRIGHT", -16, -33)
+    search:SetSize(160, 22)
+    search:SetPoint("TOPRIGHT", -18, -46)
     search:SetAutoFocus(false)
-    search:SetScript("OnTextChanged", function() offset = 0; Refresh() end)
+    search:SetTextInsets(16, 0, 0, 0)
+    local mag = search:CreateTexture(nil, "OVERLAY")
+    mag:SetSize(14, 14)
+    mag:SetPoint("LEFT", 0, -1)
+    mag:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+    mag:SetVertexColor(0.7, 0.7, 0.7)
+    local shint = search:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    shint:SetPoint("LEFT", 16, 0)
+    shint:SetText(L.SEARCH_HINT)
+    search:SetScript("OnTextChanged", function() shint:SetShown((search:GetText() or "") == ""); offset = 0; Refresh() end)
     search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    empty:SetPoint("TOPLEFT", 14, -68)
-    empty:SetPoint("RIGHT", -14, 0)
-    empty:SetJustifyH("LEFT")
+    -- list box
+    local listBox = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+    listBox:SetPoint("TOPLEFT", 12, -76)
+    listBox:SetPoint("BOTTOMRIGHT", -12, 32)
+    if listBox.SetBackdrop then
+        listBox:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        listBox:SetBackdropColor(0.02, 0.02, 0.03, 0.9)
+        listBox:SetBackdropBorderColor(1, 1, 1, 0.08)
+    end
+    empty = listBox:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    empty:SetPoint("CENTER", 0, 10)
+    empty:SetWidth(W - 120)
     empty:SetText(L.EMPTY)
     countText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    countText:SetPoint("BOTTOMLEFT", 12, 10)
+    countText:SetPoint("BOTTOMLEFT", 16, 12)
+    local RW = W - 24 - 2 - 12
     for i = 1, ROWS do
-        local row = CreateFrame("Frame", nil, frame)
-        row:SetSize(W - 20, ROW_H)
-        row:SetPoint("TOPLEFT", 10, -62 - (i - 1) * ROW_H)
+        local row = CreateFrame("Frame", nil, listBox)
+        row:SetSize(RW, ROW_H)
+        row:SetPoint("TOPLEFT", 1, -1 - (i - 1) * ROW_H)
         row:EnableMouse(true)
-        row:SetScript("OnEnter", function(self) if rowEntry[i] then Tooltip(self, rowEntry[i]) end end)
-        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        local bg = row:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(1, 1, 1, i % 2 == 0 and 0.03 or 0)
+        row.hl = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+        row.hl:SetAllPoints()
+        row.hl:SetColorTexture(1, 1, 1, 0.07)
+        row.hl:Hide()
+        row:SetScript("OnEnter", function(self) self.hl:Show(); if rowEntry[i] then Tooltip(self, rowEntry[i]) end end)
+        row:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
+        row.accent = row:CreateTexture(nil, "ARTWORK")
+        row.accent:SetPoint("TOPLEFT"); row.accent:SetPoint("BOTTOMLEFT"); row.accent:SetWidth(3)
         row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetSize(24, 24)
-        row.icon:SetPoint("LEFT", 0, 0)
-        row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 6, 1)
-        row.name:SetPoint("RIGHT", -120, 0)
-        row.name:SetJustifyH("LEFT")
-        row.info = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.info:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -1)
-        row.info:SetPoint("RIGHT", -120, 0)
-        row.info:SetJustifyH("LEFT")
-        row.del = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-        row.del:SetSize(24, 20)
-        row.del:SetPoint("RIGHT", 0, 0)
-        row.del:SetText("x")
+        row.icon:SetSize(28, 28)
+        row.icon:SetPoint("LEFT", 10, 0)
+        -- buttons, right to left: delete, edit reason, copy reason
+        row.del = IconButton(row, "Interface\\Buttons\\UI-StopButton", L.DELETE_TIP)
+        row.del.tex:SetVertexColor(1, 0.35, 0.35)
+        row.del:SetScript("OnLeave", function(self) self.tex:SetVertexColor(1, 0.35, 0.35); GameTooltip:Hide() end)
+        row.del:SetPoint("RIGHT", -6, 0)
         row.del:SetScript("OnClick", function()
             local e = rowEntry[i]
             if e then Dialog(L.ASK_DELETE:format(Full(e)), nil, function() Store:Delete(e.key); Refresh() end) end
         end)
-        row.edit = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-        row.edit:SetSize(84, 20)
+        row.edit = IconButton(row, "Interface\\Buttons\\UI-GuildButton-OfficerNote-Up", L.EDIT_TIP)
         row.edit:SetPoint("RIGHT", row.del, "LEFT", -4, 0)
-        row.edit:SetText(L.REASON)
         row.edit:SetScript("OnClick", function()
             local e = rowEntry[i]
             if e then
@@ -339,8 +464,52 @@ local function Build()
                     function(v) Store:SetReason(e, v); Refresh() end)
             end
         end)
+        row.copy = IconButton(row, "Interface\\Buttons\\UI-GuildButton-PublicNote-Up", L.COPY_TIP)
+        row.copy:SetPoint("RIGHT", row.edit, "LEFT", -4, 0)
+        row.copy:SetScript("OnClick", function()
+            local e = rowEntry[i]
+            if e and e.reason then ns:Copy(L.COPY_TITLE:format(Full(e)), e.reason) end
+        end)
+        -- texts: name - realm (+ items badge), reason; last item and date on the right
+        row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, 0)
+        row.realm = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        row.realm:SetPoint("LEFT", row.name, "RIGHT", 4, 0)
+        row.badge = CreateFrame("Frame", nil, row)
+        row.badge:SetSize(18, 14)
+        row.badge:SetPoint("LEFT", row.realm, "RIGHT", 6, 0)
+        local bb = row.badge:CreateTexture(nil, "ARTWORK")
+        bb:SetAllPoints()
+        bb:SetColorTexture(0.8, 0.15, 0.15, 0.8)
+        row.badge.text = row.badge:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.badge.text:SetPoint("CENTER")
+        row.when = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        row.when:SetPoint("RIGHT", row.copy, "LEFT", -10, 7)
+        row.last = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.last:SetPoint("RIGHT", row.copy, "LEFT", -10, -7)
+        row.last:SetWidth(170)
+        row.last:SetJustifyH("RIGHT")
+        row.last:SetWordWrap(false)
+        row.reason = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.reason:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 10, 0)
+        row.reason:SetPoint("RIGHT", row.last, "LEFT", -10, 0)
+        row.reason:SetJustifyH("LEFT")
+        row.reason:SetWordWrap(false)
+        row.reason:SetTextColor(1, 0.65, 0.65)
         rows[i] = row
     end
+    -- scroll bar (thumb only; wheel scrolls)
+    local bar = CreateFrame("Frame", nil, listBox)
+    bar:SetPoint("TOPRIGHT", -2, -2)
+    bar:SetPoint("BOTTOMRIGHT", -2, 2)
+    bar:SetWidth(6)
+    local track = bar:CreateTexture(nil, "BACKGROUND")
+    track:SetAllPoints()
+    track:SetColorTexture(1, 1, 1, 0.05)
+    bar.thumb = bar:CreateTexture(nil, "ARTWORK")
+    bar.thumb:SetWidth(6)
+    bar.thumb:SetColorTexture(0.8, 0.2, 0.2, 0.8)
+    frame.bar = bar
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", function(_, d) offset = offset - d * 3; Refresh() end)
     frame:ClearAllPoints()

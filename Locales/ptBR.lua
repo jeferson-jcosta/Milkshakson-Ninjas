@@ -2,7 +2,7 @@
 local _, ns = ...
 local L = ns:NewLocale("ptBR", "Português (Brasil)")
 
-L.TITLE        = "Ninjas - lista de ninjas de loot"
+L.TITLE        = "Ninjas"
 L.OPTIONS      = "Opções"
 L.ADD_BUTTON   = "Adicionar ninja"
 L.ADD          = "Adicionar"
@@ -82,3 +82,12 @@ L.TEST_CLASS1, L.TEST_CLASS2 = "Ladino", "Mago"
 L.Q0, L.Q1, L.Q2, L.Q3, L.Q4, L.Q5 = "Inferior", "Comum", "Incomum", "Raro", "Épico", "Lendário"
 L.GOOD_TITLE = "LOOT BOM"
 L.GOOD_HINT = "Clique: fechar  -  Shift+clique: link no chat  -  arraste: mover"
+L.ITEMS_TAKEN = "Itens que levou"
+L.ROW_HINT = "Botões à direita: copiar o motivo, editar o motivo, remover."
+L.COPY_TIP = "Copiar o motivo"
+L.EDIT_TIP = "Editar o motivo"
+L.DELETE_TIP = "Remover da lista"
+L.COPY_TITLE = "Motivo - %s"
+L.COPY_HINT = "Ctrl+C para copiar, depois Enter ou Esc para fechar."
+L.COPIED = "Copiado."
+L.SEARCH_HINT = "Buscar..."
