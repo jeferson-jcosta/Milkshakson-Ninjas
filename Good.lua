@@ -63,7 +63,7 @@ function G:Upgrade(link, it)
     return false
 end
 
--- Returns { link, it, count, why = { "Epic", "BoE", "Upgrade" } } or nil.
+-- Returns { link, it, count, why = { { text, r, g, b }, ... } } or nil.
 function G:Check(link, count)
     local s = S()
     if not s or s.lootAlert == false or type(link) ~= "string" or issecret(link) then return nil end
@@ -74,82 +74,204 @@ function G:Check(link, count)
     local minQ = tonumber(s.lootQuality) or 3
     if minQ > 0 and it.quality >= minQ then
         local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[it.quality]
-        local qn = L["Q" .. it.quality]
-        why[#why + 1] = (c and c.hex or "") .. qn .. (c and "|r" or "")
+        why[#why + 1] = { L["Q" .. it.quality], c and c.r or 1, c and c.g or 1, c and c.b or 1 }
     end
-    if s.lootBoE ~= false and it.bind == 2 then why[#why + 1] = "|cff66ccff" .. L.GOOD_BOE .. "|r" end
+    if s.lootBoE ~= false and it.bind == 2 then why[#why + 1] = { L.GOOD_BOE, 0.4, 0.8, 1 } end
     if s.lootUpgrade ~= false then
         local up, detail = G:Upgrade(link, it)
-        if up then why[#why + 1] = "|cff40ff40" .. L.GOOD_UPGRADE .. (detail and detail ~= "-" and (" (" .. detail .. ")") or "") .. "|r" end
+        if up then why[#why + 1] = { L.GOOD_UPGRADE .. (detail and detail ~= "-" and detail ~= "Pawn" and (" " .. detail) or ""), 0.25, 1, 0.25 } end
     end
     if #why == 0 then return nil end
     return { link = link, it = it, count = count or 1, why = why }
 end
 
 ---------------------------------------------------------------------------
--- On screen: a small stack at the top (newest first), each line for N seconds
+-- On screen: loot-toast style cards at the top (newest first). Each card:
+-- quality-colored accent bar and icon border, a small "GOOD LOOT" label, the
+-- item name, the reasons as colored pills and a thin bar with the time left.
+-- Slides in, fades out; hover = item tooltip (and keeps it), click = close.
 ---------------------------------------------------------------------------
-local MAX, LINE_H = 4, 40
-local box, lines = nil, {}
+local MAX, W, H, GAP, PILLS = 4, 320, 58, 6, 4
+local box, cards = nil, {}
+
+local function Hex(r, g, b)
+    local f = function(x) return math.floor((tonumber(x) or 1) * 255 + 0.5) end
+    return ("|cff%02x%02x%02x"):format(f(r), f(g), f(b))
+end
+local function WhyText(why)
+    local t = {}
+    for _, w in ipairs(why) do t[#t + 1] = Hex(w[2], w[3], w[4]) .. w[1] .. "|r" end
+    return table.concat(t, ", ")
+end
+G.WhyText = WhyText
+
+local function QColor(q)
+    local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q or 1]
+    if c and c.r then return c.r, c.g, c.b end
+    return 1, 1, 1
+end
+
+local function Tip(card)
+    local e = card.e
+    if not e then return end
+    GameTooltip:SetOwner(card, "ANCHOR_BOTTOM")
+    local ok = e.link and pcall(GameTooltip.SetHyperlink, GameTooltip, e.link)
+    if not ok or (GameTooltip.NumLines and GameTooltip:NumLines() == 0) then
+        local id = e.link and tonumber(e.link:match("item:(%d+)"))
+        if not (id and GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, id)) then
+            GameTooltip:SetText(e.it.name or "?", QColor(e.it.quality))
+        end
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(WhyText(e.why))
+    GameTooltip:AddLine(ns.L.GOOD_HINT, 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+end
+
+local function Card(i)
+    local c = CreateFrame("Button", "MilkshaksonNinjasLootAlert" .. i, box)
+    c:SetSize(W, H)
+    c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    -- background: dark, a touch lighter at the top
+    c.bg = c:CreateTexture(nil, "BACKGROUND")
+    c.bg:SetAllPoints()
+    c.bg:SetColorTexture(0.05, 0.05, 0.07, 0.92)
+    c.shine = c:CreateTexture(nil, "BACKGROUND", nil, 1)
+    c.shine:SetPoint("TOPLEFT"); c.shine:SetPoint("TOPRIGHT"); c.shine:SetHeight(H / 2)
+    c.shine:SetColorTexture(1, 1, 1, 0.04)
+    -- thin border + quality accent bar on the left + soft quality glow
+    c.edge = {}
+    for k, pt in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 1 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1 } }) do
+        local t = c:CreateTexture(nil, "BORDER")
+        t:SetPoint(pt[1]); t:SetPoint(pt[2]); t:SetHeight(1)
+        t:SetColorTexture(1, 1, 1, 0.12)
+        c.edge[k] = t
+    end
+    c.accent = c:CreateTexture(nil, "ARTWORK")
+    c.accent:SetPoint("TOPLEFT"); c.accent:SetPoint("BOTTOMLEFT"); c.accent:SetWidth(3)
+    c.glow = c:CreateTexture(nil, "BACKGROUND", nil, 2)
+    c.glow:SetPoint("TOPLEFT", 3, 0); c.glow:SetPoint("BOTTOMLEFT", 3, 0); c.glow:SetWidth(90)
+    c.glow:SetTexture("Interface\\Buttons\\WHITE8X8")
+    -- icon with a quality border
+    c.iconBorder = c:CreateTexture(nil, "ARTWORK")
+    c.iconBorder:SetSize(42, 42)
+    c.iconBorder:SetPoint("LEFT", 11, 0)
+    c.icon = c:CreateTexture(nil, "ARTWORK", nil, 1)
+    c.icon:SetPoint("TOPLEFT", c.iconBorder, 2, -2)
+    c.icon:SetPoint("BOTTOMRIGHT", c.iconBorder, -2, 2)
+    c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    c.count = c:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    c.count:SetPoint("BOTTOMRIGHT", c.icon, "BOTTOMRIGHT", -1, 1)
+    -- texts
+    c.label = c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    c.label:SetPoint("TOPLEFT", c.iconBorder, "TOPRIGHT", 10, -1)
+    c.label:SetTextColor(1, 0.82, 0)
+    c.name = c:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    c.name:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -2)
+    c.name:SetPoint("RIGHT", c, "RIGHT", -10, 0)
+    c.name:SetJustifyH("LEFT")
+    c.name:SetWordWrap(false)
+    c.pills = {}
+    for k = 1, PILLS do
+        local p = CreateFrame("Frame", nil, c)
+        p:SetHeight(14)
+        p.bg = p:CreateTexture(nil, "ARTWORK")
+        p.bg:SetAllPoints()
+        p.text = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        p.text:SetPoint("CENTER", 0, 0)
+        p:Hide()
+        c.pills[k] = p
+    end
+    -- time left
+    c.bar = c:CreateTexture(nil, "OVERLAY")
+    c.bar:SetPoint("BOTTOMLEFT", 3, 0)
+    c.bar:SetHeight(2)
+    c.e, c.hold = false, false
+    c:RegisterForDrag("LeftButton")
+    c:SetScript("OnDragStart", function() box:StartMoving() end)
+    c:SetScript("OnDragStop", function()
+        box:StopMovingOrSizing()
+        local p, _, rp, x, y = box:GetPoint(1)
+        local st = S()
+        if st and type(p) == "string" then st.lootPoint = { p, rp, x, y } end
+    end)
+    c:SetScript("OnEnter", function(self) self.hold = true; self:SetAlpha(1); Tip(self) end)
+    c:SetScript("OnLeave", function(self) self.hold = false; GameTooltip:Hide() end)
+    c:SetScript("OnClick", function(self)
+        if IsModifiedClick and IsModifiedClick("CHATLINK") and self.e and self.e.link and ChatEdit_InsertLink then
+            ChatEdit_InsertLink(self.e.link)
+            return
+        end
+        GameTooltip:Hide()
+        self.e = false
+        G:Layout()
+    end)
+    c:Hide()
+    return c
+end
+
+local function Fill(c, e)
+    local L = ns.L
+    local r, g, b = QColor(e.it.quality)
+    c.accent:SetColorTexture(r, g, b, 1)
+    if c.glow.SetGradient and CreateColor then
+        c.glow:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.22), CreateColor(r, g, b, 0))
+    else
+        c.glow:SetVertexColor(r, g, b, 0.12)
+    end
+    c.iconBorder:SetColorTexture(r, g, b, 0.9)
+    c.icon:SetTexture(e.it.texture or 134400)
+    c.count:SetText((e.count or 1) > 1 and e.count or "")
+    c.label:SetText(L.GOOD_TITLE)
+    c.name:SetText(Hex(r, g, b) .. (e.it.name or "?") .. "|r")
+    local x = 0
+    for k, p in ipairs(c.pills) do
+        local w = e.why[k]
+        if w then
+            p.text:SetText(w[1])
+            p.text:SetTextColor(w[2], w[3], w[4])
+            p.bg:SetColorTexture(w[2], w[3], w[4], 0.18)
+            local tw = (tonumber(p.text:GetStringWidth()) or 30) + 12
+            p:SetWidth(tw)
+            p:ClearAllPoints()
+            p:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", x, -4)
+            x = x + tw + 4
+            p:Show()
+        else
+            p:Hide()
+        end
+    end
+    c.bar:SetColorTexture(r, g, b, 0.8)
+end
 
 local function Build()
     box = CreateFrame("Frame", "MilkshaksonNinjasLootAlert", UIParent)
-    box:SetSize(340, LINE_H)
+    box:SetSize(W, H)
     box:SetFrameStrata("HIGH")
     box:SetClampedToScreen(true)
     box:SetMovable(true)
     box:EnableMouse(false)
-    for i = 1, MAX do
-        local l = CreateFrame("Button", "MilkshaksonNinjasLootAlert" .. i, box, "BackdropTemplate")
-        l:SetSize(340, LINE_H - 4)
-        l:SetPoint("TOP", box, "TOP", 0, -(i - 1) * LINE_H)
-        if l.SetBackdrop then
-            l:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
-                insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-            l:SetBackdropColor(0, 0, 0, 0.85)
-        end
-        l.icon = l:CreateTexture(nil, "ARTWORK")
-        l.icon:SetSize(28, 28)
-        l.icon:SetPoint("LEFT", 5, 0)
-        l.name = l:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        l.name:SetPoint("TOPLEFT", l.icon, "TOPRIGHT", 8, -1)
-        l.name:SetPoint("RIGHT", -8, 0)
-        l.name:SetJustifyH("LEFT")
-        l.why = l:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        l.why:SetPoint("BOTTOMLEFT", l.icon, "BOTTOMRIGHT", 8, 1)
-        l.why:SetPoint("RIGHT", -8, 0)
-        l.why:SetJustifyH("LEFT")
-        l:RegisterForDrag("LeftButton")
-        l:SetScript("OnDragStart", function() box:StartMoving() end)
-        l:SetScript("OnDragStop", function()
-            box:StopMovingOrSizing()
-            local p, _, rp, x, y = box:GetPoint(1)
-            local s = S()
-            if s and type(p) == "string" then s.lootPoint = { p, rp, x, y } end
-        end)
-        l:SetScript("OnEnter", function(self)
-            self.hold = true
-            if self.e and self.e.link then
-                GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-                pcall(GameTooltip.SetHyperlink, GameTooltip, self.e.link)
-                GameTooltip:Show()
-            end
-        end)
-        l:SetScript("OnLeave", function(self) self.hold = false; GameTooltip:Hide() end)
-        l:SetScript("OnClick", function(self) self.e = false; G:Layout() end)
-        l.e, l.hold = false, false
-        l:Hide()
-        lines[i] = l
-    end
+    for i = 1, MAX do cards[i] = Card(i) end
     box:SetScript("OnUpdate", function(_, el)
+        el = el or 0
         local changed = false
-        for _, l in ipairs(lines) do
-            local e = l.e
-            if e and not l.hold then
-                e.left = e.left - (el or 0)
-                if e.left <= 0 then l.e = false; changed = true
-                elseif e.left < 1 then l:SetAlpha(e.left) end
+        for _, c in ipairs(cards) do
+            local e = c.e
+            if e then
+                -- slide in (0.25 s)
+                if (e.age or 0) < 0.25 then
+                    e.age = (e.age or 0) + el
+                    local k = math.min(1, e.age / 0.25)
+                    c:SetAlpha(k)
+                    c:SetPoint("TOP", box, "TOP", (1 - k) * 24, c.y or 0)
+                end
+                if not c.hold then
+                    e.left = e.left - el
+                    if e.left <= 0 then c.e = false; changed = true
+                    elseif e.left < 1 then c:SetAlpha(e.left) end
+                end
+                local frac = math.max(0, math.min(1, e.left / (e.total or 1)))
+                c.bar:SetWidth(math.max(1, (W - 3) * frac))
             end
         end
         if changed then G:Layout() end
@@ -166,19 +288,20 @@ end
 
 function G:Layout()
     local list = {}
-    for _, l in ipairs(lines) do if l.e then list[#list + 1] = l.e end end
+    for _, c in ipairs(cards) do if c.e then list[#list + 1] = c.e end end
     table.sort(list, function(a, b) return a.n > b.n end)
-    for i, l in ipairs(lines) do
+    for i, c in ipairs(cards) do
         local e = list[i]
-        l.e = e or false
+        c.e = e or false
         if e then
-            l.icon:SetTexture(e.it.texture or 134400)
-            l.name:SetText((e.link or e.it.name) .. ((e.count or 1) > 1 and (" x" .. e.count) or ""))
-            l.why:SetText(table.concat(e.why, "  -  "))
-            l:SetAlpha(1)
-            l:Show()
+            c.y = -(i - 1) * (H + GAP)
+            c:ClearAllPoints()
+            c:SetPoint("TOP", box, "TOP", 0, c.y)
+            Fill(c, e)
+            if (e.age or 1) >= 0.25 then c:SetAlpha(1) end
+            c:Show()
         else
-            l:Hide()
+            c:Hide()
         end
     end
     box:SetShown(#list > 0)
@@ -189,19 +312,20 @@ function G:Show(e)
     if not box then Build() end
     local s = S() or {}
     n = n + 1
-    e.n, e.left = n, tonumber(s.lootSeconds) or 12
-    -- replace the oldest when full
+    e.n, e.age = n, 0
+    e.total = tonumber(s.lootSeconds) or 12
+    e.left = e.total
     local free
-    for _, l in ipairs(lines) do if not l.e then free = l; break end end
+    for _, c in ipairs(cards) do if not c.e then free = c; break end end
     if not free then
-        free = lines[1]
-        for _, l in ipairs(lines) do if l.e.n < free.e.n then free = l end end
+        free = cards[1]
+        for _, c in ipairs(cards) do if c.e.n < free.e.n then free = c end end
     end
     free.e = e
     G:Layout()
     if s.sound ~= false and PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.UI_EPICLOOT_TOAST) or 31578, "Master") end
     -- Phone's Loot rolls chat (optional)
-    local text = ns.L.GOOD_LINE:format(e.link .. ((e.count or 1) > 1 and (" x" .. e.count) or ""), table.concat(e.why, ", "))
+    local text = ns.L.GOOD_LINE:format((e.link or e.it.name or "?") .. ((e.count or 1) > 1 and (" x" .. e.count) or ""), WhyText(e.why))
     if type(MilkshaksonPhone_LootMessage) == "function" then pcall(MilkshaksonPhone_LootMessage, "Ninjas", text) end
 end
 
@@ -279,7 +403,16 @@ ev:SetScript("OnEvent", function(_, event, a)
 end)
 
 function G:Test()
-    local link = "|cffa335ee|Hitem:16912::::|h[Netherwind Pants]|h|r"
-    G:Show({ link = link, count = 1, it = { name = "Netherwind Pants", texture = 132691, quality = 4 },
-        why = { "|cffa335ee" .. ns.L.Q4 .. "|r", "|cff66ccff" .. ns.L.GOOD_BOE .. "|r", "|cff40ff40" .. ns.L.GOOD_UPGRADE .. "|r" } })
+    -- a real item you wear (its tooltip loads), else a well-known one
+    local link
+    for _, slot in ipairs({ 7, 5, 16, 1, 3, 10 }) do
+        link = GetInventoryItemLink and GetInventoryItemLink("player", slot)
+        if link then break end
+    end
+    link = link or "|cffa335ee|Hitem:16912::::|h[Netherwind Pants]|h|r"
+    local it = Info(link) or { name = link:match("%[(.-)%]") or "?", texture = 134400, quality = 4 }
+    local L = ns.L
+    local r, g, b = QColor(4)
+    G:Show({ link = link, count = 1, it = it,
+        why = { { L.Q4, r, g, b }, { L.GOOD_BOE, 0.4, 0.8, 1 }, { L.GOOD_UPGRADE, 0.25, 1, 0.25 } } })
 end
