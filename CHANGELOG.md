@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Fair play notice** at the top of the options page (and in About): the addon follows the game's rules, only shows what the game already tells you, every action needs your own click. MilkshaksonUI v12.
+
 ## 1.0.0
 - **About** button in Options: what the addon does and its commands, in your language (same text as the GitHub and CurseForge pages). MilkshaksonUI v11.
 - First public release (GitHub + CurseForge). **What's new** popup after updates (Options > "What's new").

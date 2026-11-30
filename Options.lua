@@ -7,6 +7,7 @@ function ns:BuildOptions(db)
     if not UI then return end
     local R = function() if ns.Refresh then ns.Refresh() end end
     local p = UI:NewPanel("Ninjas", L.CFG_DESC)
+    if UI.FairPlay then UI:FairPlay(p, ns.localeCode) end -- fair play notice (all Milkshakson addons)
 
     UI:Section(p, L.CFG_WARN)
     UI:Check(p, L.CFG_GROUP, nil, function() return db.warnGroup end, function(v) db.warnGroup = v end)

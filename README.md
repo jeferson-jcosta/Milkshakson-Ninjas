@@ -20,6 +20,9 @@
 ## Your way
 - **Alliance / Horde** colors, **What's new** after each update, English and Português.
 
+## Fair play
+This addon follows the game's rules: it only shows what the game already tells you, and every action needs your own click. No automation, no unfair advantage: play fair and respect the other players.
+
 ## Commands
 | Command | |
 | --- | --- |
@@ -57,6 +60,9 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 
 ### Do seu jeito
 - Cores da **Aliança / Horda**, **Novidades** a cada atualização, inglês e português.
+
+### Jogo limpo
+Este addon segue as regras do jogo: só mostra o que o próprio jogo já informa, e toda ação precisa do seu clique. Sem automação, sem vantagem injusta: jogue limpo e respeite os outros jogadores.
 
 **Comandos:** `/ninja` (`/mninja`, `/ninjas`) mostrar / esconder a lista · `/ninja add [name] [reason]` adicionar (sem nome = seu alvo) · `/ninja loot` · `/ninja roll` · `/ninja test` testar o alerta, a caixa de rolagem, a sugestão · `/ninja config` opções
 
