@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Theme switch in the window header** (faction crest, left of the gear): click Alliance / Horde, right click back to your faction. Shared Theme.lua updated.
 - **Fair play notice** at the top of the options page (and in About): the addon follows the game's rules, only shows what the game already tells you, every action needs your own click. MilkshaksonUI v12.
 
 ## 1.0.0

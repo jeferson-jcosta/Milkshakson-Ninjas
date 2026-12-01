@@ -367,6 +367,12 @@ local function Build()
     opt:SetScript("OnClick", function() ns:OpenOptions() end)
     opt:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(L.OPTIONS, 1, 1, 1); GameTooltip:Show() end)
     opt:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    if ns.Theme then   -- theme switch (faction crest) left of the gear
+        local theme = ns.Theme:Switch(frame)
+        theme:SetSize(18, 18)
+        theme:SetPoint("RIGHT", opt, "LEFT", -6, 0)
+        frame.theme = theme
+    end
     -- toolbar: paste a nick (Ctrl+V) and Enter / Add (empty = your target); search on the right
     local nick = CreateFrame("EditBox", "MilkshaksonNinjasNick", frame, "InputBoxTemplate")
     nick:SetSize(170, 22)
