@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+- **What's new window redesigned:** header in the addon's theme color with its icon, a card per version, headings, quotes and bullets (shared MilkshaksonUI v13). README with emoji headings.
 - **Theme switch in the window header** (faction crest, left of the gear): click Alliance / Horde, right click back to your faction. Shared Theme.lua updated.
 - **Fair play notice** at the top of the options page (and in About): the addon follows the game's rules, only shows what the game already tells you, every action needs your own click. MilkshaksonUI v12.
 
