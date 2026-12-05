@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Every loot shows too:** besides the good loot cards, everything else you receive (skinning, boxes, corpses, fishing...) shows as a small line (icon, name, count) under them and fades out after a few seconds; the same item again adds to its count. Option "Show every loot too" (on).
+- **Every loot shows too:** besides the good loot cards, everything else you receive (skinning, boxes, corpses, fishing...) shows as a small loot toast under them (rarity bar and glow, icon in a rarity frame, name, item kind, count badge): slides in, fades out after a few seconds; the same item again adds to its count (it flashes gold). Option "Show every loot too" (on).
 
 - **Windows fit your monitor:** on a smaller screen (or a bigger UI scale) a window bigger than the screen gets smaller / scaled down to fit and stays inside the screen; again when the resolution or UI scale changes (shared MilkshaksonUI v14).
 

@@ -314,25 +314,48 @@ end
 -- item under the good loot cards (icon, name, count), fading out. The same
 -- item again while its line shows adds to its count.
 ---------------------------------------------------------------------------
-local FEED_MAX, FEED_H, FEED_SEC = 8, 22, 6
+local FEED_MAX, FEED_H, FEED_W, FEED_SEC, FEED_GAP = 8, 32, 260, 6, 3
 local feedN = 0
 local feed, rows = nil, {}
 
+local function Grad(t, r, g, b, a1, a2)
+    t:SetTexture("Interface\\Buttons\\WHITE8X8")
+    if t.SetGradient and CreateColor and pcall(t.SetGradient, t, "HORIZONTAL", CreateColor(r, g, b, a1), CreateColor(r, g, b, a2)) then return end
+    t:SetVertexColor(r, g, b, (a1 + a2) / 2)
+end
+
+-- a mini loot toast: rarity bar + glow, icon in a rarity frame, name, item type, count badge
 local function FeedRow(i)
     local r = CreateFrame("Button", "MilkshaksonNinjasLootLine" .. i, feed)
-    r:SetSize(W - 40, FEED_H)
+    r:SetSize(FEED_W, FEED_H)
     r.bg = r:CreateTexture(nil, "BACKGROUND")
     r.bg:SetAllPoints()
-    r.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
-    r.icon = r:CreateTexture(nil, "ARTWORK")
-    r.icon:SetSize(FEED_H - 4, FEED_H - 4)
-    r.icon:SetPoint("LEFT", 3, 0)
+    Grad(r.bg, 0.03, 0.03, 0.05, 0.9, 0.15)
+    r.line = r:CreateTexture(nil, "BORDER")
+    r.line:SetPoint("BOTTOMLEFT"); r.line:SetPoint("BOTTOMRIGHT"); r.line:SetHeight(1)
+    r.glow = r:CreateTexture(nil, "BACKGROUND", nil, 1)
+    r.glow:SetPoint("TOPLEFT", 2, 0); r.glow:SetPoint("BOTTOMLEFT", 2, 0); r.glow:SetWidth(110)
+    r.accent = r:CreateTexture(nil, "ARTWORK")
+    r.accent:SetPoint("TOPLEFT"); r.accent:SetPoint("BOTTOMLEFT"); r.accent:SetWidth(2)
+    r.frame = r:CreateTexture(nil, "ARTWORK")
+    r.frame:SetSize(26, 26)
+    r.frame:SetPoint("LEFT", 8, 0)
+    r.icon = r:CreateTexture(nil, "ARTWORK", nil, 1)
+    r.icon:SetPoint("TOPLEFT", r.frame, 1, -1)
+    r.icon:SetPoint("BOTTOMRIGHT", r.frame, -1, 1)
     r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    r.count = r:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    r.count:SetPoint("RIGHT", -10, 0)
     r.text = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    r.text:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
-    r.text:SetPoint("RIGHT", -6, 0)
+    r.text:SetPoint("TOPLEFT", r.frame, "TOPRIGHT", 8, -1)
+    r.text:SetPoint("RIGHT", r.count, "LEFT", -6, 0)
     r.text:SetJustifyH("LEFT")
     r.text:SetWordWrap(false)
+    r.sub = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    r.sub:SetPoint("BOTTOMLEFT", r.frame, "BOTTOMRIGHT", 8, 1)
+    r.sub:SetPoint("RIGHT", r.count, "LEFT", -6, 0)
+    r.sub:SetJustifyH("LEFT")
+    r.sub:SetWordWrap(false)
     r.e, r.hold = false, false
     r:SetScript("OnEnter", function(self)
         self.hold = true; self:SetAlpha(1)
@@ -355,17 +378,33 @@ end
 local function BuildFeed()
     if not box then Build() end
     feed = CreateFrame("Frame", "MilkshaksonNinjasLootFeed", UIParent)
-    feed:SetSize(W - 40, FEED_H)
+    feed:SetSize(FEED_W, FEED_H)
     feed:SetFrameStrata("HIGH")
     for i = 1, FEED_MAX do rows[i] = FeedRow(i) end
     feed:SetScript("OnUpdate", function(_, el)
+        el = el or 0
         local changed = false
         for _, r in ipairs(rows) do
             local e = r.e
-            if e and not r.hold then
-                e.left = e.left - (el or 0)
-                if e.left <= 0 then r.e = false; changed = true
-                elseif e.left < 1.5 then r:SetAlpha(e.left / 1.5) end
+            if e then
+                -- slides in from the left (0.2 s)
+                if (e.age or 0) < 0.2 then
+                    e.age = (e.age or 0) + el
+                    local k = math.min(1, e.age / 0.2)
+                    r:SetAlpha(k)
+                    r:SetPoint("TOP", feed, "TOP", (k - 1) * 30, r.y or 0)
+                end
+                -- the count flashes gold when it grows
+                if (e.pop or 0) > 0 then
+                    e.pop = math.max(0, e.pop - el)
+                    local k = e.pop / 0.6
+                    r.count:SetTextColor(1, 1 - 0.18 * k, 1 - k)
+                end
+                if not r.hold then
+                    e.left = e.left - el
+                    if e.left <= 0 then r.e = false; changed = true
+                    elseif e.left < 1.5 then r:SetAlpha(e.left / 1.5) end
+                end
             end
         end
         if changed then G:FeedLayout() end
@@ -383,14 +422,21 @@ function G:FeedLayout()
         local e = list[i]
         r.e = e or false
         if e then
+            r.y = -(i - 1) * (FEED_H + FEED_GAP)
             r:ClearAllPoints()
-            r:SetPoint("TOP", feed, "TOP", 0, -(i - 1) * (FEED_H + 2))
-            local q = e.quality or 1
-            local cr, cg, cb = QColor(q)
-            r.bg:SetVertexColor(0, 0, 0, 0.55)
+            r:SetPoint("TOP", feed, "TOP", 0, r.y)
+            local cr, cg, cb = QColor(e.quality or 1)
+            r.accent:SetColorTexture(cr, cg, cb, 1)
+            Grad(r.glow, cr, cg, cb, 0.25, 0)
+            r.line:SetColorTexture(cr, cg, cb, 0.25)
+            r.frame:SetColorTexture(cr, cg, cb, 0.85)
             r.icon:SetTexture(e.texture or 134400)
-            r.text:SetText(Hex(cr, cg, cb) .. (e.name or "?") .. "|r" .. ((e.count or 1) > 1 and ("|cffffffff x" .. e.count .. "|r") or ""))
-            if e.left >= 1.5 then r:SetAlpha(1) end
+            r.text:SetText(e.name or "?")
+            r.text:SetTextColor(cr, cg, cb)
+            r.sub:SetText(e.sub or "")
+            r.count:SetText((e.count or 1) > 1 and ("x" .. e.count) or "")
+            if (e.pop or 0) <= 0 then r.count:SetTextColor(1, 1, 1) end
+            if (e.age or 1) >= 0.2 and e.left >= 1.5 then r:SetAlpha(1) end
             r:Show()
         else
             r:Hide()
@@ -405,7 +451,7 @@ function G:Feed(link, count)
     for _, r in ipairs(rows) do
         if r.e and r.e.key == key then
             r.e.count = (r.e.count or 1) + (count or 1)
-            r.e.left = FEED_SEC
+            r.e.left, r.e.pop = FEED_SEC, 0.6
             feedN = feedN + 1; r.e.n = feedN
             G:FeedLayout()
             return r.e
@@ -415,9 +461,13 @@ function G:Feed(link, count)
     local id = tonumber(link:match("item:(%d+)"))
     local tex = it and it.texture or (id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id))
     local q = it and it.quality or tonumber(link:match("|cnIQ(%d):")) or nil
+    -- the item's kind as the game names it ("Cooking", "Leather"...)
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local sub = get and select(8, pcall(get, link))      -- (ok, then the item info: 7th = sub type)
     feedN = feedN + 1
     local e = { key = key, link = link, name = it and it.name or link:match("%[(.-)%]") or "?", texture = tex,
-        quality = q, count = count or 1, left = FEED_SEC, n = feedN }
+        quality = q, count = count or 1, left = FEED_SEC, n = feedN, age = 0,
+        sub = type(sub) == "string" and not issecret(sub) and sub or nil }
     local free
     for _, r in ipairs(rows) do if not r.e then free = r; break end end
     if not free then
