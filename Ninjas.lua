@@ -333,6 +333,7 @@ local function Build()
         frame:SetBackdropBorderColor(0.6, 0.15, 0.15, 0.9)
     end
     frame:SetMovable(true)
+    if MilkshaksonUI and MilkshaksonUI.Fit then MilkshaksonUI:Fit(frame) end
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)

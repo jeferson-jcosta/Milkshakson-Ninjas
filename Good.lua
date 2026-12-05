@@ -305,6 +305,128 @@ function G:Layout()
         end
     end
     box:SetShown(#list > 0)
+    G.goodShown = #list
+    if G.FeedLayout then G:FeedLayout() end
+end
+
+---------------------------------------------------------------------------
+-- Every other loot (skinning, boxes, corpses, fishing...): a small line per
+-- item under the good loot cards (icon, name, count), fading out. The same
+-- item again while its line shows adds to its count.
+---------------------------------------------------------------------------
+local FEED_MAX, FEED_H, FEED_SEC = 8, 22, 6
+local feedN = 0
+local feed, rows = nil, {}
+
+local function FeedRow(i)
+    local r = CreateFrame("Button", "MilkshaksonNinjasLootLine" .. i, feed)
+    r:SetSize(W - 40, FEED_H)
+    r.bg = r:CreateTexture(nil, "BACKGROUND")
+    r.bg:SetAllPoints()
+    r.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(FEED_H - 4, FEED_H - 4)
+    r.icon:SetPoint("LEFT", 3, 0)
+    r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    r.text = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    r.text:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
+    r.text:SetPoint("RIGHT", -6, 0)
+    r.text:SetJustifyH("LEFT")
+    r.text:SetWordWrap(false)
+    r.e, r.hold = false, false
+    r:SetScript("OnEnter", function(self)
+        self.hold = true; self:SetAlpha(1)
+        if self.e and self.e.link then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            pcall(GameTooltip.SetHyperlink, GameTooltip, self.e.link)
+            GameTooltip:Show()
+        end
+    end)
+    r:SetScript("OnLeave", function(self) self.hold = false; GameTooltip:Hide() end)
+    r:SetScript("OnClick", function(self)
+        if IsModifiedClick and IsModifiedClick("CHATLINK") and self.e and self.e.link and ChatEdit_InsertLink then
+            ChatEdit_InsertLink(self.e.link)
+        end
+    end)
+    r:Hide()
+    return r
+end
+
+local function BuildFeed()
+    if not box then Build() end
+    feed = CreateFrame("Frame", "MilkshaksonNinjasLootFeed", UIParent)
+    feed:SetSize(W - 40, FEED_H)
+    feed:SetFrameStrata("HIGH")
+    for i = 1, FEED_MAX do rows[i] = FeedRow(i) end
+    feed:SetScript("OnUpdate", function(_, el)
+        local changed = false
+        for _, r in ipairs(rows) do
+            local e = r.e
+            if e and not r.hold then
+                e.left = e.left - (el or 0)
+                if e.left <= 0 then r.e = false; changed = true
+                elseif e.left < 1.5 then r:SetAlpha(e.left / 1.5) end
+            end
+        end
+        if changed then G:FeedLayout() end
+    end)
+end
+
+function G:FeedLayout()
+    if not feed then return end
+    feed:ClearAllPoints()
+    feed:SetPoint("TOP", box, "TOP", 0, -(G.goodShown or 0) * (H + GAP))
+    local list = {}
+    for _, r in ipairs(rows) do if r.e then list[#list + 1] = r.e end end
+    table.sort(list, function(a, b) return a.n > b.n end)
+    for i, r in ipairs(rows) do
+        local e = list[i]
+        r.e = e or false
+        if e then
+            r:ClearAllPoints()
+            r:SetPoint("TOP", feed, "TOP", 0, -(i - 1) * (FEED_H + 2))
+            local q = e.quality or 1
+            local cr, cg, cb = QColor(q)
+            r.bg:SetVertexColor(0, 0, 0, 0.55)
+            r.icon:SetTexture(e.texture or 134400)
+            r.text:SetText(Hex(cr, cg, cb) .. (e.name or "?") .. "|r" .. ((e.count or 1) > 1 and ("|cffffffff x" .. e.count .. "|r") or ""))
+            if e.left >= 1.5 then r:SetAlpha(1) end
+            r:Show()
+        else
+            r:Hide()
+        end
+    end
+    feed:SetShown(#list > 0)
+end
+
+function G:Feed(link, count)
+    if not feed then BuildFeed() end
+    local key = link:match("|H(item:%d+)") or link
+    for _, r in ipairs(rows) do
+        if r.e and r.e.key == key then
+            r.e.count = (r.e.count or 1) + (count or 1)
+            r.e.left = FEED_SEC
+            feedN = feedN + 1; r.e.n = feedN
+            G:FeedLayout()
+            return r.e
+        end
+    end
+    local it = Info(link)
+    local id = tonumber(link:match("item:(%d+)"))
+    local tex = it and it.texture or (id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id))
+    local q = it and it.quality or tonumber(link:match("|cnIQ(%d):")) or nil
+    feedN = feedN + 1
+    local e = { key = key, link = link, name = it and it.name or link:match("%[(.-)%]") or "?", texture = tex,
+        quality = q, count = count or 1, left = FEED_SEC, n = feedN }
+    local free
+    for _, r in ipairs(rows) do if not r.e then free = r; break end end
+    if not free then
+        free = rows[1]
+        for _, r in ipairs(rows) do if r.e.n < free.e.n then free = r end end
+    end
+    free.e = e
+    G:FeedLayout()
+    return e
 end
 
 local n = 0
@@ -340,7 +462,8 @@ function G:Received(link, count)
     if recent[key] and now - recent[key] < 3 then return end
     recent[key] = now
     local e = G:Check(link, count)
-    if e then G:Show(e) end
+    if e then G:Show(e)
+    elseif (S() or {}).lootAll ~= false then G:Feed(link, count) end
     return e
 end
 

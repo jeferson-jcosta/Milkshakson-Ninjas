@@ -29,6 +29,7 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_LOOT_BOE, nil, function() return db.lootBoE end, function(v) db.lootBoE = v end)
     UI:Check(p, L.CFG_LOOT_UP, L.CFG_LOOT_UP_TIP, function() return db.lootUpgrade end, function(v) db.lootUpgrade = v end)
     UI:Slider(p, L.CFG_LOOT_SEC, 3, 60, 1, "%d s", function() return db.lootSeconds end, function(v) db.lootSeconds = v end)
+    UI:Check(p, L.CFG_LOOT_ALL, L.CFG_LOOT_ALL_TIP, function() return db.lootAll end, function(v) db.lootAll = v end)
     UI:Buttons(p, { { L.CFG_LOOT_TEST, function() ns.Good:Test() end } })
 
     UI:Section(p, L.CFG_ROLL)

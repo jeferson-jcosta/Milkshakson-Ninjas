@@ -14,6 +14,7 @@ local DEFAULTS = {
     lootBoE = true,       -- Bind on Equip counts as good
     lootUpgrade = true,   -- an upgrade (Pawn, else item level) counts as good
     lootSeconds = 12,     -- how long each line stays
+    lootAll = true,       -- every other item you loot: a small line under the cards, fading out
     rollHelper = true,    -- roll box: the group's choices + a suggestion (never rolls by itself)
     rollBoEOnly = true,   -- only for Bind on Equip items
     rollAllPass = "greed", -- suggestion when everyone else passed: greed / pass
