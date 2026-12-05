@@ -13,6 +13,16 @@ local issecret = function(v) local f = issecretvalue return f ~= nil and f(v) or
 local function S() return ns.Store and ns.Store.DB and ns.Store:DB() and ns.Store:Settings() end
 local function Plain(v) return v ~= nil and not issecret(v) end
 local function ItemKey(link) return type(link) == "string" and link:match("|H(item:%d+)") or link end
+-- a player name as the game writes it in a line: maybe a player link, coloured, with realm
+local function Clean(n)
+    if type(n) ~= "string" or n:find("|Hitem:") then return nil end
+    n = n:match("|Hplayer:[^|]*|h%[?([^%]|]+)%]?|h") or n
+    n = n:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:]*:", ""):gsub("|r", "")
+    n = n:match("^%s*(.-)%s*$")
+    if n == "" or n:match("^%d+$") then return nil end
+    return n
+end
+local function Short(n) return (n:match("^([^%-]+)") or n):lower() end
 
 local NEED, GREED, DE, PASS, TRANSMOG = "need", "greed", "de", "pass", "transmog"
 local ROLL_ID = { need = 1, greed = 2, de = 3, pass = 0, transmog = 4 }
@@ -241,23 +251,40 @@ function R:Start(rollID, ms)
     rolls[rollID] = { id = rollID, link = link, name = Plain(name) and name or nil, texture = texture, quality = quality,
         canNeed = canNeed, canGreed = canGreed, choices = {}, members = R:Members(), start = now,
         ends = now + (tonumber(ms) or 60000) / 1000 }
+    R.Log({ ev = "START_LOOT_ROLL", h = tostring(rollID) .. (link and "" or " no link") .. " members=" .. #rolls[rollID].members })
     R:Layout()
 end
 
 -- a group member's choice for an item (link) — applies to the open roll(s) of that item
+-- (the item link may have been missing when the roll started: then by name;
+-- someone not in the list when it started is added)
 function R:Seen(player, link, kind)
     if not (Plain(player) and Plain(link) and kind) then return end
-    local key, short = ItemKey(link), player:match("^([^%-]+)") or player
+    player = Clean(player)
+    if not player then return end
+    local key, short = ItemKey(link), Short(player)
+    local me = UnitName and UnitName("player")
+    if Plain(me) and Short(me) == short then return end
+    local hit = false
     for _, r in pairs(rolls) do
-        if ItemKey(r.link) == key then
+        local same = r.link and ItemKey(r.link) == key
+            or (not r.link and r.name and link:find("[" .. r.name .. "]", 1, true))
+        if same then
+            hit = true
+            if not r.link then r.link = link end
+            local found
             for _, m in ipairs(r.members) do
-                if m.name == player or m.name == short then
-                    if not r.choices[m.name] then r.choices[m.name] = kind end
-                end
+                if Short(m.name) == short then found = m end
             end
+            if not found then
+                found = { name = player:match("^([^%-]+)") or player }
+                r.members[#r.members + 1] = found
+            end
+            if not r.choices[found.name] then r.choices[found.name] = kind end
         end
     end
     R:Layout()
+    return hit
 end
 
 local CHOICE = {
@@ -280,17 +307,36 @@ local function Patterns()
     return pats
 end
 
+-- Diagnostics while a roll is open: what the game sent and what was read
+-- (settings.rollLog, last 40, read from SavedVariables).
+local function Esc(t) return (tostring(t):gsub("|", "||")) end
+local function Log(e)
+    local s = S()
+    if not (s and next(rolls)) then return end
+    s.rollLog = s.rollLog or {}
+    e.t = time and time() or 0
+    e.i = IsInInstance and select(2, IsInInstance()) or nil
+    table.insert(s.rollLog, e)
+    while #s.rollLog > 40 do table.remove(s.rollLog, 1) end
+end
+R.Log = Log
+
 function R:OnChat(text)
-    if not Plain(text) or not text:find("|Hitem:") then return end
+    if not Plain(text) then Log({ ev = "CHAT_MSG_LOOT", secret = true }); return end
+    if not text:find("|Hitem:") then return end
     for _, p in ipairs(Patterns()) do
         local caps = { text:match(p.pat) }
         if #caps > 0 then
             local player, link
-            for _, v in ipairs(caps) do if v:find("|Hitem:") then link = v else player = player or v end end
-            if player and link then R:Seen(player, link, p.kind) end
+            for _, v in ipairs(caps) do
+                if v:find("|Hitem:") then link = v else player = player or Clean(v) end
+            end
+            local hit = player and link and R:Seen(player, link, p.kind)
+            Log({ ev = "CHAT_MSG_LOOT", text = Esc(text):sub(1, 160), m = p.kind .. " " .. tostring(player) .. (hit and "" or " (no roll)") })
             return
         end
     end
+    Log({ ev = "CHAT_MSG_LOOT", text = Esc(text):sub(1, 160), m = "no match" })
 end
 
 local STATE = { [0] = NEED, [1] = NEED, [2] = TRANSMOG, [3] = GREED, [5] = PASS }
@@ -298,6 +344,30 @@ function R:FromDrop(info)
     if type(info) ~= "table" or not Plain(info.itemHyperlink) or type(info.rollInfos) ~= "table" then return end
     for _, ri in ipairs(info.rollInfos) do
         if Plain(ri.playerName) and not ri.isSelf and STATE[ri.state] then R:Seen(ri.playerName, info.itemHyperlink, STATE[ri.state]) end
+    end
+end
+
+-- The loot history of the current encounter, read again while a roll is open
+-- (its update events may come only at the end).
+function R:PollHistory()
+    local H = C_LootHistory
+    if not H then return end
+    local enc = R.enc
+    if not enc and H.GetAllEncounterInfos then
+        local ok, list = pcall(H.GetAllEncounterInfos)
+        local last = ok and type(list) == "table" and list[#list]
+        enc = last and Plain(last.encounterID) and last.encounterID or nil
+    end
+    if not (enc and H.GetSortedDropsForEncounter) then return end
+    local ok, drops = pcall(H.GetSortedDropsForEncounter, enc)
+    if not ok or type(drops) ~= "table" then return end
+    for _, d in ipairs(drops) do
+        local info = d
+        if not d.rollInfos and H.GetSortedInfoForDrop then
+            local ok2, i2 = pcall(H.GetSortedInfoForDrop, enc, d.lootListID)
+            info = ok2 and i2 or nil
+        end
+        if info then R:FromDrop(info) end
     end
 end
 
@@ -330,6 +400,10 @@ function R:Tick()
     for id, r in pairs(rolls) do
         if now > r.ends + 2 then rolls[id] = nil; any = true
         else
+            if not r.link and GetLootRollItemLink then
+                local ok, link = pcall(GetLootRollItemLink, id)
+                if ok and Plain(link) and link then r.link = link; any = true end
+            end
             local left = r.ends - now
             if GetLootRollTimeLeft then
                 local ok, ms = pcall(GetLootRollTimeLeft, id)
@@ -344,19 +418,31 @@ function R:Tick()
         if f:IsShown() and f.r then f.time:SetText(ns.L.R_TIME:format(math.max(0, math.floor((f.r.left or 0) + 0.5)))) end
     end
     if any then R:Layout() end
+    if next(rolls) and now >= (R.nextPoll or 0) then
+        R.nextPoll = now + 1
+        R:PollHistory()
+    end
 end
 
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "START_LOOT_ROLL", "CANCEL_LOOT_ROLL", "CHAT_MSG_LOOT", "LOOT_HISTORY_UPDATE_DROP" }) do pcall(ev.RegisterEvent, ev, e) end
+for _, e in ipairs({ "START_LOOT_ROLL", "CANCEL_LOOT_ROLL", "CHAT_MSG_LOOT", "LOOT_HISTORY_UPDATE_DROP",
+    "LOOT_HISTORY_UPDATE_ENCOUNTER" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event, a, b)
     local ok, err = pcall(function()
         if event == "START_LOOT_ROLL" then R:Start(a, b)
         elseif event == "CANCEL_LOOT_ROLL" then R:End(a)
         elseif event == "CHAT_MSG_LOOT" then R:OnChat(a)
+        elseif event == "LOOT_HISTORY_UPDATE_ENCOUNTER" then
+            if Plain(a) then R.enc = a end
+            Log({ ev = event, h = tostring(Plain(a) and a or "secret") })
+            if next(rolls) then R:PollHistory() end
         elseif event == "LOOT_HISTORY_UPDATE_DROP" and next(rolls) then
+            if Plain(a) then R.enc = a end
             local H = C_LootHistory
             if H and H.GetSortedInfoForDrop then
                 local ok2, info = pcall(H.GetSortedInfoForDrop, a, b)
+                Log({ ev = event, h = tostring(a) .. ":" .. tostring(b) .. ((ok2 and type(info) == "table")
+                    and (" rolls=" .. #(info.rollInfos or {})) or " no info") })
                 if ok2 then R:FromDrop(info) end
             end
         end
