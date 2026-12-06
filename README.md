@@ -71,3 +71,15 @@ Este addon segue as regras do jogo: só mostra o que o próprio jogo já informa
 **More Milkshakson addons for WoW: Forever / Mais addons Milkshakson:** Ready Quests, Run Away Little Girl, Phone, Rivals, Trader.
 
 MIT License · by JJC
+
+## 🌐 Translation packs
+
+English and Portuguese come with the addon (Options > Language; Auto follows your game client). Another language can come from a separate addon, without changing this one: it fills
+
+```lua
+MilkshaksonLocalePacks = MilkshaksonLocalePacks or {}
+MilkshaksonLocalePacks["Milkshakson-Ninjas"] = MilkshaksonLocalePacks["Milkshakson-Ninjas"] or {}
+MilkshaksonLocalePacks["Milkshakson-Ninjas"].deDE = { _name = "Deutsch", --[[ keys of Locales/enUS.lua ]] }
+```
+
+Missing keys stay in English. Named `Milkshakson-Translations`, it loads before the addon. Names of the game's things (zones, dungeons, items) always come from the game, in your client's language.
