@@ -4,6 +4,23 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "1.1.0",
+      en = {
+        "**Every loot shows too:** besides the good loot cards, everything else you receive (skinning, boxes, corpses, fishing...) shows as a small loot toast under them: rarity bar and glow, item kind, count badge; the same item again adds to its count. Option \"Show every loot too\" (on).",
+        "**Theme switch** in the window header: Alliance / Horde, right click back to your faction.",
+        "**Fair play notice** in Options and About.",
+        "**Windows fit your monitor** on smaller screens.",
+        "**What's new** window redesigned.",
+        "**Roll box stuck on \"waiting\"** while the loot chat showed every choice: player names with links, colours or realm are read, rolls are matched by item name when the link is missing, late members are added, and the loot history is read again every second while a roll is open.",
+      },
+      pt = {
+        "**Todo loot aparece também:** além dos cards de loot bom, tudo o que você recebe (skinning, caixas, corpos, pesca...) aparece como um pequeno toast de loot embaixo deles: barra e brilho da raridade, tipo do item, contador; o mesmo item de novo soma no contador. Opção \"Mostrar todo loot também\" (ligada).",
+        "**Troca de tema** no cabeçalho da janela: Aliança / Horda, botão direito volta à sua facção.",
+        "**Aviso de fair play** nas Opções e no Sobre.",
+        "**Janelas cabem no monitor** em telas menores.",
+        "Janela de **novidades** redesenhada.",
+        "Correção: **caixa de roll presa em \"aguardando\"** enquanto o chat de loot mostrava as escolhas: nomes com link, cor ou reino são lidos, o roll é achado pelo nome do item quando falta o link, membros que chegam depois entram, e o histórico de loot é relido a cada segundo enquanto há roll aberto.",
+      } },
     { v = "1.0.0",
       en = {
         "**Welcome to Ninjas!** Your own list of loot ninjas, plus help with every drop.",

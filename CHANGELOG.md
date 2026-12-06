@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - **Every loot shows too:** besides the good loot cards, everything else you receive (skinning, boxes, corpses, fishing...) shows as a small loot toast under them (rarity bar and glow, icon in a rarity frame, name, item kind, count badge): slides in, fades out after a few seconds; the same item again adds to its count (it flashes gold). Option "Show every loot too" (on).
 

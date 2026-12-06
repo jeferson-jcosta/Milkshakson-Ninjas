@@ -4,7 +4,7 @@
 ## Notes: Loot ninja list + loot helper: warns when a ninja joins your group, marks them on tooltips, catches Need on items not for their class, alerts good loot (BoE, upgrades, rarity) and shows the group's rolls with a suggestion.
 ## Notes-ptBR: Lista de ninjas de loot + ajudante de loot: avisa quando um ninja entra no grupo, marca no tooltip, pega Need em item de outra classe, alerta loot bom (BoE, upgrade, raridade) e mostra as rolagens do grupo com uma sugestão.
 ## Author: JJC
-## Version: 1.0.0
+## Version: 1.1.0
 ## IconTexture: Interface\Icons\Ability_Stealth
 ## SavedVariables: MilkshaksonNinjasDB
 ## AddonCompartmentFunc: MilkshaksonNinjas_OnAddonCompartmentClick
