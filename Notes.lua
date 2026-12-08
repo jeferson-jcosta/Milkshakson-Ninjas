@@ -4,6 +4,13 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "1.1.1",
+      en = {
+        "**Translation packs:** a separate addon can add a new language; the language picker lists it.",
+      },
+      pt = {
+        "**Pacotes de tradução:** um addon separado pode adicionar um idioma novo; o seletor de idioma mostra ele.",
+      } },
     { v = "1.1.0",
       en = {
         "**Every loot shows too:** besides the good loot cards, everything else you receive (skinning, boxes, corpses, fishing...) shows as a small loot toast under them: rarity bar and glow, item kind, count badge; the same item again adds to its count. Option \"Show every loot too\" (on).",
