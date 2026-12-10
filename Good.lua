@@ -198,8 +198,8 @@ local function Card(i)
     c:SetScript("OnEnter", function(self) self.hold = true; self:SetAlpha(1); Tip(self) end)
     c:SetScript("OnLeave", function(self) self.hold = false; GameTooltip:Hide() end)
     c:SetScript("OnClick", function(self)
-        if IsModifiedClick and IsModifiedClick("CHATLINK") and self.e and self.e.link and ChatEdit_InsertLink then
-            ChatEdit_InsertLink(self.e.link)
+        if IsModifiedClick and IsModifiedClick("CHATLINK") and self.e and self.e.link and MilkshaksonUI and MilkshaksonUI.InsertLink then
+            MilkshaksonUI:InsertLink(self.e.link)
             return
         end
         GameTooltip:Hide()
@@ -367,8 +367,8 @@ local function FeedRow(i)
     end)
     r:SetScript("OnLeave", function(self) self.hold = false; GameTooltip:Hide() end)
     r:SetScript("OnClick", function(self)
-        if IsModifiedClick and IsModifiedClick("CHATLINK") and self.e and self.e.link and ChatEdit_InsertLink then
-            ChatEdit_InsertLink(self.e.link)
+        if IsModifiedClick and IsModifiedClick("CHATLINK") and self.e and self.e.link and MilkshaksonUI and MilkshaksonUI.InsertLink then
+            MilkshaksonUI:InsertLink(self.e.link)
         end
     end)
     r:Hide()
