@@ -1,9 +1,5 @@
 # Changelog
 
-## Unreleased
-- **No more "blocked action" risk (shared MilkshaksonUI v16):** the addons' dialogs (copy link, confirmations) are their own windows; the game's popup system is never used (using it could make the game block one of its own actions, blame the addon and offer to disable it). If the game ever blocks something from a Milkshakson addon, the chat says which function, so it gets fixed.
-- Shift-click links go straight into the chat box (no game chat code called).
-
 ## 1.1.1
 - **Translation packs:** a separate addon (for example "Milkshakson-Translations") can add a new language without changing this one; the language picker in the options lists it (shared MilkshaksonUI v15, see README).
 
