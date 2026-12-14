@@ -43,7 +43,8 @@ L.CFG_SOUND    = "Sound"
 L.CFG_OPEN     = "Open list"
 L.CFG_TEST     = "Test suggestion"
 L.CFG_RESET    = "Reset positions"
-L.CFG_LANGUAGE = "Language"
+L.CFG_LANGUAGE   = "Language"
+L.TAB_GENERAL    = "General"
 
 -- good loot alert / roll helper
 L.CFG_LOOT       = "Good loot"

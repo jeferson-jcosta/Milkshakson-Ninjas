@@ -43,7 +43,8 @@ L.CFG_SOUND    = "Som"
 L.CFG_OPEN     = "Abrir lista"
 L.CFG_TEST     = "Testar sugestão"
 L.CFG_RESET    = "Resetar posições"
-L.CFG_LANGUAGE = "Idioma"
+L.CFG_LANGUAGE   = "Idioma"
+L.TAB_GENERAL    = "Geral"
 
 -- alerta de loot bom / ajudante de rolagem
 L.CFG_LOOT       = "Loot bom"
