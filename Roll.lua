@@ -16,6 +16,7 @@ local function ItemKey(link) return type(link) == "string" and link:match("|H(it
 -- a player name as the game writes it in a line: maybe a player link, coloured, with realm
 local function Clean(n)
     if type(n) ~= "string" or n:find("|Hitem:") then return nil end
+    n = n:gsub("^.*|HlootHistory:[^|]*|h.-|h:%s*", "")   -- "[Loot]: " before the name
     n = n:match("|Hplayer:[^|]*|h%[?([^%]|]+)%]?|h") or n
     n = n:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:]*:", ""):gsub("|r", "")
     n = n:match("^%s*(.-)%s*$")
@@ -29,6 +30,8 @@ local ROLL_ID = { need = 1, greed = 2, de = 3, pass = 0, transmog = 4 }
 local COLOR = { need = "|cff40ff40", greed = "|cffffd100", de = "|cffcc88ff", pass = "|cff999999", transmog = "|cff66ccff" }
 
 local rolls = {}       -- rollID -> roll
+local seq = 0
+function R:Seq() seq = seq + 1; return seq end
 
 ---------------------------------------------------------------------------
 -- Group and decision (pure, tested)
@@ -51,6 +54,42 @@ function R:Members()
     return out
 end
 
+-- How many others are in the group (the game's count; nil when unknown).
+function R:Others()
+    if not GetNumGroupMembers then return nil end
+    local ok, n = pcall(GetNumGroupMembers)
+    if not ok or not Plain(n) or type(n) ~= "number" or n < 1 then return nil end
+    return n - 1
+end
+
+-- The member of a roll a name in a loot line is about: one of the group only
+-- (the list is read again when the group changed). Someone the game names but
+-- who is not readable in the group is added only while the list is short of the
+-- game's own count, so the box never shows more players than the group has.
+function R:Member(r, player)
+    local short = Short(player)
+    local function Find()
+        for _, m in ipairs(r.members) do if Short(m.name) == short then return m end end
+    end
+    local m = Find()
+    if m then return m end
+    local fresh = R:Members()
+    for _, n in ipairs(fresh) do
+        local have = false
+        for _, o in ipairs(r.members) do if Short(o.name) == Short(n.name) then have = true end end
+        if not have then r.members[#r.members + 1] = n end
+    end
+    m = Find()
+    if m then return m end
+    local others = R:Others()
+    if #fresh == 0 and others and #r.members < others then
+        m = { name = player:match("^([^%-]+)") or player }
+        r.members[#r.members + 1] = m
+        return m
+    end
+    return nil
+end
+
 -- Suggestion from the others' choices: Need if anyone needs, else Greed when
 -- anyone greeds / disenchants / transmogs, else (all passed) the option.
 function R.Decide(choices, allPass)
@@ -70,15 +109,17 @@ end
 ---------------------------------------------------------------------------
 -- The box
 ---------------------------------------------------------------------------
-local MAXM = 8
-local pool = {}
+-- One window ("Rolls (n)") with a card per open roll: item, time bar, each
+-- member's choice, the suggestion and the Need / Greed / Pass buttons.
+local MAXM, MAXCARDS, CARDW = 8, 4, 320
+local pool, win = {}, nil
 
-local function Button(parent, label, kind)
-    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    b:SetSize(70, 22)
+local function Button(card, label, kind)
+    local b = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
+    b:SetSize(84, 22)
     b:SetText(label)
     b.kind = kind
-    b:SetScript("OnClick", function(self) R:Choose(parent.r, self.kind) end)
+    b:SetScript("OnClick", function(self) R:Choose(card.r, self.kind) end)
     b.glow = b:CreateTexture(nil, "OVERLAY")
     b.glow:SetPoint("TOPLEFT", -3, 3)
     b.glow:SetPoint("BOTTOMRIGHT", 3, -3)
@@ -87,32 +128,72 @@ local function Button(parent, label, kind)
     return b
 end
 
-local function Box(i)
-    if pool[i] then return pool[i] end
+local function Window()
+    if win then return win end
     local L = ns.L
-    local f = CreateFrame("Frame", "MilkshaksonNinjasRoll" .. i, UIParent, "BackdropTemplate")
-    f:SetSize(300, 120)
+    local f = CreateFrame("Frame", "MilkshaksonNinjasRolls", UIParent, "BackdropTemplate")
+    f:SetSize(CARDW + 16, 120)
     f:SetFrameStrata("HIGH")
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function() pool[1]:StartMoving() end)
-    f:SetScript("OnDragStop", function()
-        pool[1]:StopMovingOrSizing()
-        local p, _, rp, x, y = pool[1]:GetPoint(1)
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local p, _, rp, x, y = self:GetPoint(1)
         local s = S()
         if s and type(p) == "string" then s.rollPoint = { p, rp, x, y } end
     end)
     if f.SetBackdrop then
-        f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
-            insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0, 0, 0, 0.9)
+        f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+        f:SetBackdropColor(0.05, 0.05, 0.07, 0.94)
     end
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("TOPLEFT", 12, -10)
+    local x = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    x:SetSize(24, 24)
+    x:SetPoint("TOPRIGHT", -3, -3)
+    x:SetScript("OnClick", function() for _, r in pairs(rolls) do r.closed = true end; R:Layout() end)
+    if ns.Theme and ns.Theme.Switch then
+        f.switch = ns.Theme:Switch(f)
+        f.switch:SetSize(18, 18)
+        f.switch:SetPoint("RIGHT", x, "LEFT", -2, 0)
+    end
+    f.line = f:CreateTexture(nil, "ARTWORK")
+    f.line:SetPoint("TOPLEFT", 8, -28)
+    f.line:SetPoint("TOPRIGHT", -8, -28)
+    f.line:SetHeight(1)
+    f.more = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    f.more:SetPoint("BOTTOM", 0, 8)
+    if ns.Theme then ns.Theme:Skin(f, "window", 0); ns.Theme:Skin(f.title, "title"); ns.Theme:Skin(f.line, "accent", 0.6) end
+    f:Hide()
+    win = f
+    R.Place()
+    if MilkshaksonUI and MilkshaksonUI.Fit then MilkshaksonUI:Fit(f) end
+    return f
+end
+
+local function Card(i)
+    if pool[i] then return pool[i] end
+    local w = Window()
+    local f = CreateFrame("Frame", "MilkshaksonNinjasRoll" .. i, w, "BackdropTemplate")
+    f:SetWidth(CARDW)
+    if f.SetBackdrop then
+        f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8",
+            edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
+        f:SetBackdropColor(0, 0, 0, 0.35)
+        f:SetBackdropBorderColor(0.3, 0.3, 0.35, 0.8)
+    end
+    -- the item's quality as a stripe on the left
+    f.stripe = f:CreateTexture(nil, "ARTWORK")
+    f.stripe:SetPoint("TOPLEFT", 1, -1)
+    f.stripe:SetPoint("BOTTOMLEFT", 1, 1)
+    f.stripe:SetWidth(3)
     f.icon = f:CreateTexture(nil, "ARTWORK")
-    f.icon:SetSize(30, 30)
-    f.icon:SetPoint("TOPLEFT", 8, -8)
+    f.icon:SetSize(34, 34)
+    f.icon:SetPoint("TOPLEFT", 10, -8)
     local hit = CreateFrame("Frame", nil, f)
     hit:SetAllPoints(f.icon)
     hit:EnableMouse(true)
@@ -122,45 +203,67 @@ local function Box(i)
     hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
     f.name = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 8, -1)
-    f.name:SetPoint("RIGHT", -30, 0)
+    f.name:SetPoint("RIGHT", -24, 0)
     f.name:SetJustifyH("LEFT")
     f.time = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.time:SetPoint("BOTTOMLEFT", f.icon, "BOTTOMRIGHT", 8, 1)
+    f.time:SetPoint("TOPRIGHT", -8, -24)
+    -- time left as a bar under the name
+    f.barBg = f:CreateTexture(nil, "ARTWORK")
+    f.barBg:SetPoint("BOTTOMLEFT", f.icon, "BOTTOMRIGHT", 8, 2)
+    f.barBg:SetPoint("RIGHT", f.time, "LEFT", -6, 0)
+    f.barBg:SetHeight(6)
+    f.barBg:SetColorTexture(1, 1, 1, 0.08)
+    f.bar = f:CreateTexture(nil, "OVERLAY")
+    f.bar:SetPoint("TOPLEFT", f.barBg, "TOPLEFT")
+    f.bar:SetPoint("BOTTOMLEFT", f.barBg, "BOTTOMLEFT")
+    f.bar:SetWidth(1)
     local x = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    x:SetSize(22, 22)
-    x:SetPoint("TOPRIGHT", -2, -2)
+    x:SetSize(20, 20)
+    x:SetPoint("TOPRIGHT", 0, 0)
     x:SetScript("OnClick", function() if f.r then f.r.closed = true end; R:Layout() end)
     f.lines = {}
     for k = 1, MAXM do
         local l = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        l:SetPoint("TOPLEFT", 12 + ((k - 1) % 2) * 140, -44 - math.floor((k - 1) / 2) * 14)
-        l:SetWidth(136)
+        l:SetPoint("TOPLEFT", 12 + ((k - 1) % 2) * 152, -50 - math.floor((k - 1) / 2) * 14)
+        l:SetWidth(148)
         l:SetJustifyH("LEFT")
         f.lines[k] = l
     end
     f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     f.hint:SetJustifyH("LEFT")
+    local L = ns.L
     f.need = Button(f, L.R_NEED, NEED)   -- the addon's language, not the game client's
     f.greed = Button(f, L.R_GREED, GREED)
     f.pass = Button(f, L.R_PASS, PASS)
-    f.need:SetPoint("BOTTOMLEFT", 10, 8)
+    f.need:SetPoint("BOTTOMLEFT", 12, 8)
     f.greed:SetPoint("LEFT", f.need, "RIGHT", 6, 0)
     f.pass:SetPoint("LEFT", f.greed, "RIGHT", 6, 0)
     f.r = false
-    if ns.Theme then ns.Theme:Skin(f, "window", 0); ns.Theme:Skin(f, "tree") end
+    if ns.Theme then ns.Theme:Skin(f, "tree") end
     f:Hide()
     pool[i] = f
     return f
 end
 
 local function Place()
-    local f = pool[1]
-    if not f then return end
-    f:ClearAllPoints()
+    if not win then return end
+    win:ClearAllPoints()
     local p = S() and S().rollPoint
-    if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("RIGHT", UIParent, "RIGHT", -260, 60) end
+    if p then win:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else win:SetPoint("RIGHT", UIParent, "RIGHT", -260, 60) end
 end
 R.Place = Place
+
+local function Bar(f, r)
+    local total = math.max(1, (r.ends or 0) - (r.start or 0))
+    local k = math.max(0, math.min(1, (r.left or total) / total))
+    local w = (f.barBg.GetWidth and f.barBg:GetWidth()) or 0
+    if not w or w <= 0 then w = CARDW - 110 end
+    f.bar:SetWidth(math.max(1, w * k))
+    if k > 0.5 then f.bar:SetColorTexture(0.25, 0.85, 0.3, 0.9)
+    elseif k > 0.2 then f.bar:SetColorTexture(1, 0.8, 0.1, 0.9)
+    else f.bar:SetColorTexture(1, 0.25, 0.2, 0.9) end
+    f.time:SetText(ns.L.R_TIME:format(math.max(0, math.floor((r.left or 0) + 0.5))))
+end
 
 function R:Draw(f, r)
     local L = ns.L
@@ -168,6 +271,8 @@ function R:Draw(f, r)
     f.need:SetText(L.R_NEED); f.greed:SetText(L.R_GREED); f.pass:SetText(L.R_PASS)
     f.icon:SetTexture(r.texture or 134400)
     f.name:SetText(r.link or r.name or "?")
+    local qc = r.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[r.quality]
+    if qc then f.stripe:SetColorTexture(qc.r or 1, qc.g or 1, qc.b or 1, 1) else f.stripe:SetColorTexture(0.12, 1, 0, 1) end
     local list = r.members
     for k, l in ipairs(f.lines) do
         local m = list[k]
@@ -184,7 +289,7 @@ function R:Draw(f, r)
     if #list > MAXM then f.lines[MAXM]:SetText(L.R_MORE:format(#list - MAXM + 1)) end
     local rowsH = math.ceil(math.min(#list, MAXM) / 2) * 14
     f.hint:ClearAllPoints()
-    f.hint:SetPoint("TOPLEFT", 12, -48 - rowsH)
+    f.hint:SetPoint("TOPLEFT", 12, -54 - rowsH)
     f.hint:SetPoint("RIGHT", -10, 0)
     local done, total = R:State(r)
     local sug = R.Decide(r.choices, (S() or {}).rollAllPass)
@@ -205,25 +310,36 @@ function R:Draw(f, r)
     f.greed:SetEnabled(r.canGreed ~= false and not r.mine)
     f.pass:SetEnabled(not r.mine)
     for _, b in ipairs({ f.need, f.greed, f.pass }) do b.glow:SetShown(sug == b.kind and not r.mine) end
-    f:SetHeight(48 + rowsH + 22 + 34)
+    f:SetHeight(54 + rowsH + 18 + 34)
+    Bar(f, r)
 end
 
 function R:Layout()
     local list = {}
     for _, r in pairs(rolls) do if not r.closed then list[#list + 1] = r end end
-    table.sort(list, function(a, b) return a.start < b.start end)
+    table.sort(list, function(a, b) return (a.seq or 0) < (b.seq or 0) end)
+    if #list == 0 and not win then return end
+    local w = Window()
+    local y = -34
     for i = 1, math.max(#list, #pool) do
         local r = list[i]
-        if r and i <= 4 then
-            local f = Box(i)
-            if i == 1 then Place() else f:ClearAllPoints(); f:SetPoint("TOP", pool[i - 1], "BOTTOM", 0, -4) end
+        if r and i <= MAXCARDS then
+            local f = Card(i)
+            f:ClearAllPoints()
+            f:SetPoint("TOP", w, "TOP", 0, y)
             R:Draw(f, r)
             f:Show()
+            y = y - f:GetHeight() - 6
         elseif pool[i] then
             pool[i].r = false
             pool[i]:Hide()
         end
     end
+    local extra = #list - MAXCARDS
+    w.more:SetText(extra > 0 and ns.L.R_MORE:format(extra) or "")
+    w.title:SetText(ns.L.R_TITLE:format(#list))
+    w:SetHeight(-y + (extra > 0 and 18 or 2))
+    w:SetShown(#list > 0)
 end
 
 ---------------------------------------------------------------------------
@@ -248,43 +364,58 @@ function R:Start(rollID, ms)
         if bind ~= 2 then return end
     end
     local now = GetTime and GetTime() or 0
+    if not next(rolls) then R.enc = nil end   -- a new loot: the encounter of the last one is over
     rolls[rollID] = { id = rollID, link = link, name = Plain(name) and name or nil, texture = texture, quality = quality,
-        canNeed = canNeed, canGreed = canGreed, choices = {}, members = R:Members(), start = now,
+        canNeed = canNeed, canGreed = canGreed, choices = {}, members = R:Members(), start = now, seq = R:Seq(),
         ends = now + (tonumber(ms) or 60000) / 1000 }
     R.Log({ ev = "START_LOOT_ROLL", h = tostring(rollID) .. (link and "" or " no link") .. " members=" .. #rolls[rollID].members })
     R:Layout()
 end
 
--- a group member's choice for an item (link) — applies to the open roll(s) of that item
--- (the item link may have been missing when the roll started: then by name;
--- someone not in the list when it started is added)
-function R:Seen(player, link, kind)
-    if not (Plain(player) and Plain(link) and kind) then return end
-    player = Clean(player)
-    if not player then return end
-    local key, short = ItemKey(link), Short(player)
+-- a group member's choice for an item (link) in one roll. With several rolls
+-- open, the game's drop id (the |HlootHistory:id| of the line, the lootListID
+-- of the history) ties the line to its roll: the first line of a drop goes to
+-- the oldest open roll of that item still without a drop id (and without this
+-- player's choice), later lines of that drop to that roll only.
+-- (the item link may have been missing when the roll started: then by name)
+local function IsMe(player)
+    local short = Short(player)
+    if type(YOU) == "string" and Short(YOU) == short then return true end   -- "You" / "Você" lines
     local me = UnitName and UnitName("player")
-    if Plain(me) and Short(me) == short then return end
-    local hit = false
+    return Plain(me) and Short(me) == short
+end
+
+function R:Target(link, drop, player)
+    local key = ItemKey(link)
+    if drop then
+        for _, r in pairs(rolls) do if r.drop == drop then return r end end
+    end
+    local best
     for _, r in pairs(rolls) do
         local same = r.link and ItemKey(r.link) == key
             or (not r.link and r.name and link:find("[" .. r.name .. "]", 1, true))
-        if same then
-            hit = true
-            if not r.link then r.link = link end
-            local found
-            for _, m in ipairs(r.members) do
-                if Short(m.name) == short then found = m end
-            end
-            if not found then
-                found = { name = player:match("^([^%-]+)") or player }
-                r.members[#r.members + 1] = found
-            end
-            if not r.choices[found.name] then r.choices[found.name] = kind end
+        if same and not (drop and r.drop) then
+            local m = player and R:Member(r, player)
+            local free = not (m and r.choices[m.name])
+            local better = not best or (free and not best.free) or (free == best.free and (r.seq or 0) < (best.r.seq or 0))
+            if better then best = { r = r, free = free } end
         end
     end
+    return best and best.r
+end
+
+function R:Seen(player, link, kind, drop)
+    if not (Plain(player) and Plain(link) and kind) then return end
+    player = Clean(player)
+    if not player or IsMe(player) then return end
+    local r = R:Target(link, drop, player)
+    if not r then return false end
+    if not r.link then r.link = link end
+    if drop and not r.drop then r.drop = drop end
+    local m = R:Member(r, player)
+    if m and not r.choices[m.name] then r.choices[m.name] = kind end
     R:Layout()
-    return hit
+    return m ~= nil
 end
 
 local CHOICE = {
@@ -331,7 +462,8 @@ function R:OnChat(text)
             for _, v in ipairs(caps) do
                 if v:find("|Hitem:") then link = v else player = player or Clean(v) end
             end
-            local hit = player and link and R:Seen(player, link, p.kind)
+            local drop = tonumber(text:match("|HlootHistory:(%d+)"))
+            local hit = player and link and R:Seen(player, link, p.kind, drop)
             Log({ ev = "CHAT_MSG_LOOT", text = Esc(text):sub(1, 160), m = p.kind .. " " .. tostring(player) .. (hit and "" or " (no roll)") })
             return
         end
@@ -342,8 +474,13 @@ end
 local STATE = { [0] = NEED, [1] = NEED, [2] = TRANSMOG, [3] = GREED, [5] = PASS }
 function R:FromDrop(info)
     if type(info) ~= "table" or not Plain(info.itemHyperlink) or type(info.rollInfos) ~= "table" then return end
+    local drop = Plain(info.lootListID) and tonumber(info.lootListID) or nil
+    local known = false
+    if drop then for _, r in pairs(rolls) do if r.drop == drop then known = true end end end
+    -- a finished drop (won / all passed) of an earlier roll is not one of the open rolls
+    if not known and (info.winner or info.allPassed) then return end
     for _, ri in ipairs(info.rollInfos) do
-        if Plain(ri.playerName) and not ri.isSelf and STATE[ri.state] then R:Seen(ri.playerName, info.itemHyperlink, STATE[ri.state]) end
+        if Plain(ri.playerName) and not ri.isSelf and STATE[ri.state] then R:Seen(ri.playerName, info.itemHyperlink, STATE[ri.state], drop) end
     end
 end
 
@@ -367,7 +504,10 @@ function R:PollHistory()
             local ok2, i2 = pcall(H.GetSortedInfoForDrop, enc, d.lootListID)
             info = ok2 and i2 or nil
         end
-        if info then R:FromDrop(info) end
+        if info then
+            if info.lootListID == nil and Plain(d.lootListID) then info.lootListID = d.lootListID end
+            R:FromDrop(info)
+        end
     end
 end
 
@@ -415,7 +555,7 @@ function R:Tick()
         end
     end
     for _, f in ipairs(pool) do
-        if f:IsShown() and f.r then f.time:SetText(ns.L.R_TIME:format(math.max(0, math.floor((f.r.left or 0) + 0.5)))) end
+        if f:IsShown() and f.r then Bar(f, f.r) end
     end
     if any then R:Layout() end
     if next(rolls) and now >= (R.nextPoll or 0) then
@@ -443,7 +583,10 @@ ev:SetScript("OnEvent", function(_, event, a, b)
                 local ok2, info = pcall(H.GetSortedInfoForDrop, a, b)
                 Log({ ev = event, h = tostring(a) .. ":" .. tostring(b) .. ((ok2 and type(info) == "table")
                     and (" rolls=" .. #(info.rollInfos or {})) or " no info") })
-                if ok2 then R:FromDrop(info) end
+                if ok2 and type(info) == "table" then
+                    if info.lootListID == nil and Plain(b) then info.lootListID = b end
+                    R:FromDrop(info)
+                end
             end
         end
     end)
@@ -462,7 +605,7 @@ if hooksecurefunc and RollOnLoot then hooksecurefunc("RollOnLoot", function(id, 
 function R:Test()
     local now = GetTime and GetTime() or 0
     rolls.test = { id = "test", link = "|cff1eff00|Hitem:6382::::|h[Forest Leather Belt]|h|r", texture = 132493,
-        canNeed = true, canGreed = true, start = now, ends = now + 30,
+        canNeed = true, canGreed = true, start = now, seq = R:Seq(), ends = now + 30,
         members = { { name = ns.L.TEST_P1, class = "ROGUE" }, { name = ns.L.TEST_P2, class = "MAGE" }, { name = ns.L.TEST_P3, class = "PRIEST" } },
         choices = { [ns.L.TEST_P1] = GREED } }
     local p2, p3 = ns.L.TEST_P2, ns.L.TEST_P3

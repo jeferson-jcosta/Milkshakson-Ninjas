@@ -14,7 +14,7 @@
 - What you receive of the **rarity you choose**, **Bind on Equip** or an **upgrade** pops up as a card for a few seconds (hover for the tooltip, Shift+click to link).
 
 ## 🎲 Roll helper
-- On a BoE roll, see **what each member chose**; once everyone rolled it suggests: someone Need → **Need**, else **Greed**.
+- On a BoE roll, see **what each member chose** (several items at once: one card each); once everyone rolled it suggests: someone Need → **Need**, else **Greed**.
 - **It never rolls for you** — you click.
 
 ## 🎨 Your way

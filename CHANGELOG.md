@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **Several rolls at once:** all open rolls are in one window ("Rolls (n)"), a card per item: rarity stripe, icon, time bar (green → yellow → red), each member's choice, the suggestion and the Need / Greed / Pass buttons. Each loot line is tied to its own roll by the game's drop id, so two items (even two of the same item) no longer mix their choices.
+- **Right player count:** the box only counts the people in your group (5-player group → x/4). Lines from players who are not in the group, from an earlier loot or "You" (in Portuguese "Você") no longer add fake members (it showed 1/8 in a group of 5).
+
 ## 1.1.2
 - **Options in tabs:** the settings page is grouped in tabs (one subject per tab) instead of one long page; the open tab is kept when you change the language (shared MilkshaksonUI v16).
 
