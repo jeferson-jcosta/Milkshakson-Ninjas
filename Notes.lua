@@ -4,6 +4,13 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "1.2.1",
+      en = {
+        "**Roll choices not marked:** when the loot line wrote a player's name differently from the group list (invisible space, first name only), the choice (Greed...) was not shown. Names are now matched loosely, and the game itself is asked which group member a name is.",
+      },
+      pt = {
+        "Correção: **escolhas não marcadas na rolagem:** quando a linha de loot escrevia o nome do jogador diferente da lista do grupo (espaço invisível, só o primeiro nome), a escolha (Greed...) não aparecia. Agora os nomes são comparados com tolerância, e o próprio jogo diz qual membro do grupo é aquele nome.",
+      } },
     { v = "1.2.0",
       en = {
         "**Several rolls at once:** all open rolls in one window (\"Rolls (n)\"), a card per item: rarity stripe, icon, a time bar (green → yellow → red), each member's choice, the suggestion and the Need / Greed / Pass buttons. Each choice goes to its own item, even with two of the same item.",

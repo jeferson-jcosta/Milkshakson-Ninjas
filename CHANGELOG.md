@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.1
 - **Roll choices marked again:** names written differently by the loot line and by the group (no-break space, first name only on one side) are matched; the game itself is asked which group member a name is. Before, those choices (Greed...) were not marked.
 
 ## 1.2.0
