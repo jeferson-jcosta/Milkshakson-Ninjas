@@ -44,7 +44,7 @@ function ns:BuildOptions(db)
     UI:Note(p, L.CFG_ROLL_ALLPASS)
     UI:Radio(p, { { "greed", L.R_GREED }, { "pass", L.R_PASS } }, function() return db.rollAllPass end, function(v) db.rollAllPass = v end)
     UI:Slider(p, L.CFG_ROLL_LAST, 0, 30, 1, "%d s", function() return db.rollLastSec end, function(v) db.rollLastSec = v end, L.CFG_ROLL_LAST_TIP)
-    UI:Buttons(p, { { L.CFG_ROLL_TEST, function() ns.Roll:Test() end } })
+    UI:Buttons(p, { { L.CFG_ROLL_TEST, function() ns.Roll:Test() end }, { L.CFG_ROLLS_TEST, function() ns.Roll:TestMany() end } })
 
     p = Tab(L.TAB_GENERAL, L.CFG_LOOK)
     UI:Buttons(p, { { L.ABOUT, function() if ns.ShowAbout then ns:ShowAbout() end end }, { L.WHATS_NEW, function() if ns.ShowWhatsNew then ns:ShowWhatsNew(true) end end } })

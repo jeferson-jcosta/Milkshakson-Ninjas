@@ -514,6 +514,7 @@ end
 -- Your click on a button of the box (a real click: RollOnLoot is yours).
 function R:Choose(r, kind)
     if not r or r.mine then return end
+    if r.test then r.mine = kind; R:Layout(); return end   -- a test roll: nothing to send
     if RollOnLoot then pcall(RollOnLoot, r.id, ROLL_ID[kind]) end
 end
 
@@ -602,9 +603,50 @@ end)
 -- your own roll (the game's buttons or ours): the box shows what you chose
 if hooksecurefunc and RollOnLoot then hooksecurefunc("RollOnLoot", function(id, choice) R:Mine(id, choice) end) end
 
+-- Several rolls at once, as in a group of 5 (you + 4): three items (two of them
+-- the same item), each member's choice arriving at its own time, per item.
+-- Names of the items come from the game by ID (client language).
+local TEST_ITEMS = { { 6382, 132493 }, { 6382, 132493 }, { 15426, 132539 } }
+function R:TestMany()
+    local L = ns.L
+    local now = GetTime and GetTime() or 0
+    for id, r in pairs(rolls) do if r.test then rolls[id] = nil end end
+    local who = { { name = L.TEST_P1, class = "ROGUE" }, { name = L.TEST_P2, class = "MAGE" },
+        { name = L.TEST_P3, class = "PRIEST" }, { name = L.TEST_P4, class = "WARRIOR" } }
+    -- per item: { member, choice, seconds after start }
+    local plan = {
+        { { 1, GREED, 1 }, { 2, GREED, 2 }, { 3, PASS, 4 }, { 4, GREED, 6 } },
+        { { 2, NEED, 2 }, { 1, PASS, 3 }, { 4, GREED, 5 }, { 3, GREED, 8 } },
+        { { 3, PASS, 1 }, { 4, PASS, 3 }, { 1, PASS, 5 } },   -- one never chooses: time runs out
+    }
+    for i, it in ipairs(TEST_ITEMS) do
+        local item = it[1]
+        local link = GetItemInfo and select(2, GetItemInfo(item))
+        if not Plain(link) or not link then
+            local nm = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(item)
+            link = "|cff1eff00|Hitem:" .. item .. "::::|h[" .. (Plain(nm) and nm or ("#" .. item)) .. "]|h|r"
+        end
+        local icon = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item)) or it[2]
+        local members = {}
+        for k, m in ipairs(who) do members[k] = { name = m.name, class = m.class } end
+        local key = "test" .. i
+        rolls[key] = { id = key, test = true, link = link, texture = icon, quality = 2, canNeed = true, canGreed = true,
+            start = now, seq = R:Seq(), ends = now + 20 + i * 5, members = members, choices = {} }
+        if C_Timer and C_Timer.After then
+            for _, p in ipairs(plan[i]) do
+                C_Timer.After(p[3], function()
+                    local r = rolls[key]
+                    if r then r.choices[who[p[1]].name] = p[2]; R:Layout() end
+                end)
+            end
+        end
+    end
+    R:Layout()
+end
+
 function R:Test()
     local now = GetTime and GetTime() or 0
-    rolls.test = { id = "test", link = "|cff1eff00|Hitem:6382::::|h[Forest Leather Belt]|h|r", texture = 132493,
+    rolls.test = { id = "test", test = true, link = "|cff1eff00|Hitem:6382::::|h[Forest Leather Belt]|h|r", texture = 132493,
         canNeed = true, canGreed = true, start = now, seq = R:Seq(), ends = now + 30,
         members = { { name = ns.L.TEST_P1, class = "ROGUE" }, { name = ns.L.TEST_P2, class = "MAGE" }, { name = ns.L.TEST_P3, class = "PRIEST" } },
         choices = { [ns.L.TEST_P1] = GREED } }

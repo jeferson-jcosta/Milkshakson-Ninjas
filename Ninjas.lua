@@ -676,6 +676,8 @@ SlashCmdList.MILKSHAKSONNINJAS = function(msg)
         ns:Test()
     elseif cmd == "loot" then
         ns.Good:Test()
+    elseif cmd == "rolls" then
+        ns.Roll:TestMany()
     elseif cmd == "roll" then
         ns.Roll:Test()
     elseif cmd == "reset" then
