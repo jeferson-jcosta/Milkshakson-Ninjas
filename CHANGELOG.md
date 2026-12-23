@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Roll choices marked again:** names written differently by the loot line and by the group (no-break space, first name only on one side) are matched; the game itself is asked which group member a name is. Before, those choices (Greed...) were not marked.
+
 ## 1.2.0
 - **Several rolls at once:** all open rolls are in one window ("Rolls (n)"), a card per item: rarity stripe, icon, time bar (green → yellow → red), each member's choice, the suggestion and the Need / Greed / Pass buttons. Each loot line is tied to its own roll by the game's drop id, so two items (even two of the same item) no longer mix their choices.
 - **Test several rolls:** Options button "Test several rolls (group of 5)" and `/ninja rolls`: three items at once (two of them the same), choices arriving per item, one running out of time. Nothing is sent to the game.

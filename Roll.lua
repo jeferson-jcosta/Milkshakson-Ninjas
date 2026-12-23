@@ -23,7 +23,13 @@ local function Clean(n)
     if n == "" or n:match("^%d+$") then return nil end
     return n
 end
-local function Short(n) return (n:match("^([^%-]+)") or n):lower() end
+-- a name to compare: without realm, lower case, without spaces (also the
+-- no-break space), punctuation or control bytes (names on Forever have a space)
+local function Short(n)
+    -- (the no-break space first: lower() may change its bytes in some locales)
+    n = (n:match("^([^%-]+)") or n):gsub("\194\160", "")
+    return (n:gsub("[%s%p%c]", ""):lower())
+end
 
 local NEED, GREED, DE, PASS, TRANSMOG = "need", "greed", "de", "pass", "transmog"
 local ROLL_ID = { need = 1, greed = 2, de = 3, pass = 0, transmog = 4 }
@@ -47,7 +53,7 @@ function R:Members()
             if ok and Plain(n) and n ~= me then
                 local _, _, file = pcall(UnitClass, u)
                 local online = not (UnitIsConnected and UnitIsConnected(u) == false)
-                if online then out[#out + 1] = { name = n, class = file } end
+                if online then out[#out + 1] = { name = n, class = file, unit = u } end
             end
         end
     end
@@ -55,6 +61,12 @@ function R:Members()
 end
 
 -- How many others are in the group (the game's count; nil when unknown).
+function R.Names(list)
+    local t = {}
+    for _, m in ipairs(list) do t[#t + 1] = "[" .. tostring(m.name) .. "] " .. #tostring(m.name) .. "b" end
+    return table.concat(t, ", ")
+end
+
 function R:Others()
     if not GetNumGroupMembers then return nil end
     local ok, n = pcall(GetNumGroupMembers)
@@ -70,6 +82,22 @@ function R:Member(r, player)
     local short = Short(player)
     local function Find()
         for _, m in ipairs(r.members) do if Short(m.name) == short then return m end end
+        -- the game itself: is that name this group unit?
+        if UnitIsUnit then
+            for _, m in ipairs(r.members) do
+                if m.unit then
+                    local ok, same = pcall(UnitIsUnit, player, m.unit)
+                    if ok and Plain(same) and same then return m end
+                end
+            end
+        end
+        -- one name the start of the other (first name only on one side), when only one fits
+        local hit, n = nil, 0
+        for _, m in ipairs(r.members) do
+            local k = Short(m.name)
+            if k ~= "" and short ~= "" and (k:sub(1, #short) == short or short:sub(1, #k) == k) then hit = m; n = n + 1 end
+        end
+        if n == 1 then return hit end
     end
     local m = Find()
     if m then return m end
@@ -87,6 +115,10 @@ function R:Member(r, player)
         r.members[#r.members + 1] = m
         return m
     end
+    -- not matched: what the game wrote and who is in the box (settings.rollLog)
+    local names = {}
+    for _, o in ipairs(r.members) do names[#names + 1] = "[" .. tostring(o.name) .. "]" end
+    R.Log({ ev = "NO_MEMBER", h = "[" .. tostring(player) .. "] " .. #player .. "b vs " .. table.concat(names, " ") })
     return nil
 end
 
@@ -368,7 +400,7 @@ function R:Start(rollID, ms)
     rolls[rollID] = { id = rollID, link = link, name = Plain(name) and name or nil, texture = texture, quality = quality,
         canNeed = canNeed, canGreed = canGreed, choices = {}, members = R:Members(), start = now, seq = R:Seq(),
         ends = now + (tonumber(ms) or 60000) / 1000 }
-    R.Log({ ev = "START_LOOT_ROLL", h = tostring(rollID) .. (link and "" or " no link") .. " members=" .. #rolls[rollID].members })
+    R.Log({ ev = "START_LOOT_ROLL", h = tostring(rollID) .. (link and "" or " no link") .. " members=" .. #rolls[rollID].members .. " " .. R.Names(rolls[rollID].members) })
     R:Layout()
 end
 
