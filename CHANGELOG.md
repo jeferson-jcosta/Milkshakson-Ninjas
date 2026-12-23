@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 - **Several rolls at once:** all open rolls are in one window ("Rolls (n)"), a card per item: rarity stripe, icon, time bar (green → yellow → red), each member's choice, the suggestion and the Need / Greed / Pass buttons. Each loot line is tied to its own roll by the game's drop id, so two items (even two of the same item) no longer mix their choices.
 - **Test several rolls:** Options button "Test several rolls (group of 5)" and `/ninja rolls`: three items at once (two of them the same), choices arriving per item, one running out of time. Nothing is sent to the game.
 - **Right player count:** the box only counts the people in your group (5-player group → x/4). Lines from players who are not in the group, from an earlier loot or "You" (in Portuguese "Você") no longer add fake members (it showed 1/8 in a group of 5).

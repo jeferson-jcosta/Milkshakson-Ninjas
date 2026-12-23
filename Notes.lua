@@ -4,6 +4,17 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "1.2.0",
+      en = {
+        "**Several rolls at once:** all open rolls in one window (\"Rolls (n)\"), a card per item: rarity stripe, icon, a time bar (green → yellow → red), each member's choice, the suggestion and the Need / Greed / Pass buttons. Each choice goes to its own item, even with two of the same item.",
+        "**Test several rolls:** Options button \"Test several rolls (group of 5)\" or `/ninja rolls`: three items at once, choices arriving per item. Nothing is sent to the game.",
+        "**Right player count:** only the people in your group are counted (group of 5 → x/4); players from outside the group, from an earlier loot or \"You\" no longer add fake members (it showed 3/8 in a group of 5).",
+      },
+      pt = {
+        "**Várias rolagens ao mesmo tempo:** todas as rolagens abertas numa janela (\"Rolagens (n)\"), um cartão por item: faixa de raridade, ícone, barra de tempo (verde → amarelo → vermelho), a escolha de cada membro, a sugestão e os botões Need / Greed / Passar. Cada escolha vai para o seu item, mesmo com dois itens iguais.",
+        "**Testar várias rolagens:** botão nas Opções \"Testar várias rolagens (grupo de 5)\" ou `/ninja rolls`: três itens ao mesmo tempo, escolhas chegando por item. Nada é enviado ao jogo.",
+        "Correção: **contagem certa de jogadores:** só quem está no grupo conta (grupo de 5 → x/4); jogadores de fora, de um loot anterior ou \"Você\" não viram membros falsos (aparecia 3/8 num grupo de 5).",
+      } },
     { v = "1.1.2",
       en = {
         "**Options in tabs:** the settings page is grouped by subject instead of one long page; the open tab is kept when you change the language.",
