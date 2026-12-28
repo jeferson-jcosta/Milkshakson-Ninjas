@@ -3,8 +3,9 @@
 -- (icon, name, why) and in Milkshakson-Phone's Loot rolls chat when Phone is
 -- installed (optional).
 -- Sources: the game's own "You receive loot" lines (CHAT_MSG_LOOT, read with
--- its format strings) and the loot window (LOOT_OPENED slots, given when the
--- slot is cleared) for when the chat lines are hidden (secret) in instances.
+-- its format strings) and, for when the chat lines are hidden (secret) in
+-- instances, the loot window - only once the item is really in your bags: a slot
+-- is also cleared when the item goes to someone else (raid, user 2026-12-28).
 local _, ns = ...
 local G = {}
 ns.Good = G
@@ -548,7 +549,32 @@ function G:Parse(text)
     end
 end
 
-local slots = {}
+local slots, base = {}, {}     -- base[itemID] = how many you had
+local function Have(id)
+    local get = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if not (id and get) then return nil end
+    local ok, n = pcall(get, id)
+    if ok and not issecret(n) and type(n) == "number" then return n end
+end
+
+-- A slot was emptied: yours only if you now have more of the item than before.
+local function Cleared(link)
+    local id = tonumber(link:match("item:(%d+)"))
+    if not (id and base[id] and C_Timer and C_Timer.After) then return end
+    local done = false
+    for _, sec in ipairs({ 0.3, 1, 2.5 }) do
+        C_Timer.After(sec, function()
+            if done then return end
+            local n = Have(id)
+            if n and n > (base[id] or n) then
+                local got = n - base[id]
+                done, base[id] = true, n
+                G:Received(link, got)
+            end
+        end)
+    end
+end
+
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "CHAT_MSG_LOOT", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event, a)
@@ -561,13 +587,14 @@ ev:SetScript("OnEvent", function(_, event, a)
             for i = 1, (GetNumLootItems and GetNumLootItems()) or 0 do
                 local link = GetLootSlotLink and GetLootSlotLink(i)
                 if link and not issecret(link) then
-                    local _, _, qty = GetLootSlotInfo(i)
-                    slots[i] = { link, (not issecret(qty) and qty) or 1 }
+                    slots[i] = link
+                    local id = tonumber(link:match("item:(%d+)"))
+                    if id then base[id] = Have(id) end
                 end
             end
         elseif event == "LOOT_SLOT_CLEARED" then
             local s = slots[a]
-            if s then slots[a] = nil; G:Received(s[1], s[2]) end
+            if s then slots[a] = nil; Cleared(s) end
         elseif event == "LOOT_CLOSED" then
             wipe(slots)
         end

@@ -24,6 +24,7 @@ Store.lua
 Loot.lua
 Good.lua
 Roll.lua
+Dice.lua
 Ninjas.lua
 Options.lua
 About.lua

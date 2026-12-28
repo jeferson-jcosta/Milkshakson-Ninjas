@@ -31,6 +31,8 @@ local function Short(n)
     return (n:gsub("[%s%p%c]", ""):lower())
 end
 
+R.Clean, R.Short = Clean, Short   -- (Dice.lua)
+
 local NEED, GREED, DE, PASS, TRANSMOG = "need", "greed", "de", "pass", "transmog"
 local ROLL_ID = { need = 1, greed = 2, de = 3, pass = 0, transmog = 4 }
 local COLOR = { need = "|cff40ff40", greed = "|cffffd100", de = "|cffcc88ff", pass = "|cff999999", transmog = "|cff66ccff" }

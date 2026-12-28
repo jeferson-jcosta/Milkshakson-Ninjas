@@ -19,6 +19,7 @@ local DEFAULTS = {
     rollBoEOnly = true,   -- only for Bind on Equip items
     rollAllPass = "greed", -- suggestion when everyone else passed: greed / pass
     rollLastSec = 8,      -- seconds left: suggest with the choices so far
+    diceOn = true,        -- /roll tracker: the item the leader calls and everyone's roll
     point = nil, winPoint = nil, locale = nil,
 }
 S.DEFAULTS = DEFAULTS

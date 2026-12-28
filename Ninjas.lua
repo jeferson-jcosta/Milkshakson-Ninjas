@@ -547,9 +547,11 @@ end
 
 function ns:ResetPositions()
     settings.point, settings.winPoint, settings.lootPoint, settings.rollPoint = nil, nil, nil, nil
+    settings.dicePoint = nil
     if frame then frame:ClearAllPoints(); frame:SetPoint("CENTER") end
     if ns.Good then ns.Good:Place() end
     if ns.Roll then ns.Roll.Place() end
+    if ns.Dice then ns.Dice.Place() end
     Say(L.RESET)
 end
 
@@ -678,6 +680,8 @@ SlashCmdList.MILKSHAKSONNINJAS = function(msg)
         ns.Good:Test()
     elseif cmd == "rolls" then
         ns.Roll:TestMany()
+    elseif cmd == "dice" then
+        if rest:lower() == "test" then ns.Dice:Test() else ns.Dice:Open() end
     elseif cmd == "roll" then
         ns.Roll:Test()
     elseif cmd == "reset" then

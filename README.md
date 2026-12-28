@@ -16,6 +16,7 @@
 ## 🎲 Roll helper
 - On a BoE roll, see **what each member chose** (several items at once: one card each); once everyone rolled it suggests: someone Need → **Need**, else **Greed**.
 - **It never rolls for you** — you click.
+- **/roll for an item:** the raid leader says "roll for [item]" and a window ranks everyone's `/roll` (first roll only), with your place.
 
 ## 🎨 Your way
 - **Alliance / Horde** colors, **What's new** after each update, English and Português.
@@ -29,6 +30,7 @@ This addon follows the game's rules: it only shows what the game already tells y
 | `/ninja` (`/mninja`, `/ninjas`) | show / hide the list |
 | `/ninja add [name] [reason]` | add (no name = your target) |
 | `/ninja loot` · `/ninja roll` · `/ninja rolls` · `/ninja test` | test the alert, the roll box, the suggestion |
+| `/ninja dice` | the /roll window |
 | `/ninja config` | options |
 
 Every command is also a button in the addon's window or options page (Options > AddOns > Milkshakson).
@@ -57,6 +59,7 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 ### 🎲 Ajudante de rolagem
 - Numa rolagem de BoE, veja **o que cada membro escolheu**; quando todos rolarem, sugere: alguém deu Need → **Need**, senão **Greed**.
 - **Nunca rola por você** — quem clica é você.
+- **/roll por um item:** o líder diz "roll for [item]" e uma janela ordena o `/roll` de cada um (só o primeiro vale), com a sua posição.
 
 ### 🎨 Do seu jeito
 - Cores da **Aliança / Horda**, **Novidades** a cada atualização, inglês e português.
@@ -64,7 +67,7 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 ### 🤝 Jogo limpo
 Este addon segue as regras do jogo: só mostra o que o próprio jogo já informa, e toda ação precisa do seu clique. Sem automação, sem vantagem injusta: jogue limpo e respeite os outros jogadores.
 
-**Comandos:** `/ninja` (`/mninja`, `/ninjas`) mostrar / esconder a lista · `/ninja add [name] [reason]` adicionar (sem nome = seu alvo) · `/ninja loot` · `/ninja roll` · `/ninja rolls` · `/ninja test` testar o alerta, a caixa de rolagem, a sugestão · `/ninja config` opções
+**Comandos:** `/ninja` (`/mninja`, `/ninjas`) mostrar / esconder a lista · `/ninja add [name] [reason]` adicionar (sem nome = seu alvo) · `/ninja loot` · `/ninja roll` · `/ninja rolls` · `/ninja test` testar o alerta, a caixa de rolagem, a sugestão · `/ninja dice` janela do /roll · `/ninja config` opções
 
 ---
 
