@@ -2,7 +2,7 @@
 
 ## Unreleased
 - **Fix: "Good loot" for an item someone else got** (raid): with the loot window open, an item leaving it counted as yours. Now it must really be in your bags (or the game must say you received it).
-- **/roll tracker:** when the raid leader says "roll for [item]", a window shows the item and everyone's `/roll`, highest first, with your place. Only each player's first roll counts (more are marked), other ranges than 1-100 come after, arrows show the last 10 items. It only reads the chat, it never rolls. Option in the roll tab (on), `/ninja dice`.
+- **/roll tracker:** when the raid leader says "roll for [item]" or sends a raid warning with just the item, a window shows the item and everyone's `/roll`, highest first, with who is winning (or tied) and your place. Only each player's first roll counts (more are marked), other ranges than 1-100 come after, arrows show the last 10 items. It only reads the chat, it never rolls. Option in the roll tab (on), `/ninja dice`.
 
 ## 1.2.1
 - **Roll choices marked again:** names written differently by the loot line and by the group (no-break space, first name only on one side) are matched; the game itself is asked which group member a name is. Before, those choices (Greed...) were not marked.

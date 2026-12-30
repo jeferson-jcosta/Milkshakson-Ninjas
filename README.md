@@ -16,7 +16,7 @@
 ## 🎲 Roll helper
 - On a BoE roll, see **what each member chose** (several items at once: one card each); once everyone rolled it suggests: someone Need → **Need**, else **Greed**.
 - **It never rolls for you** — you click.
-- **/roll for an item:** the raid leader says "roll for [item]" and a window ranks everyone's `/roll` (first roll only), with your place.
+- **/roll for an item:** the raid leader says "roll for [item]", or sends a raid warning with just the item, and a window ranks everyone's `/roll` (first roll only), with who is winning and your place.
 
 ## 🎨 Your way
 - **Alliance / Horde** colors, **What's new** after each update, English and Português.
@@ -59,7 +59,7 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 ### 🎲 Ajudante de rolagem
 - Numa rolagem de BoE, veja **o que cada membro escolheu**; quando todos rolarem, sugere: alguém deu Need → **Need**, senão **Greed**.
 - **Nunca rola por você** — quem clica é você.
-- **/roll por um item:** o líder diz "roll for [item]" e uma janela ordena o `/roll` de cada um (só o primeiro vale), com a sua posição.
+- **/roll por um item:** o líder diz "roll for [item]", ou manda um aviso de raide só com o item, e uma janela ordena o `/roll` de cada um (só o primeiro vale), com quem está ganhando e a sua posição.
 
 ### 🎨 Do seu jeito
 - Cores da **Aliança / Horda**, **Novidades** a cada atualização, inglês e português.

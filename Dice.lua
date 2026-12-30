@@ -34,27 +34,62 @@ local function Units()
     return t
 end
 
-local function Find(test)
-    local hidden = false
+-- On Forever a name has two words. UnitName may give them in two values (the
+-- second where other clients give the realm) or only the first one, while the
+-- chat always writes both: "Granny" in the group is "Granny Spanks" in the line.
+local function Group()
+    local t, hidden = {}, false
     for _, u in ipairs(Units()) do
-        local ok, n = pcall(UnitName, u)
-        if ok and n ~= nil then
+        local ok, n, second = pcall(UnitName, u)
+        local again = false     -- you are also one of the raid units
+        if u ~= "player" and UnitIsUnit then
+            local ok3, same = pcall(UnitIsUnit, u, "player")
+            again = ok3 and Plain(same) and same == true
+        end
+        if ok and n ~= nil and not again then
             if issecret(n) then hidden = true
-            elseif test(n) then
+            elseif type(n) == "string" and n ~= "" then
                 local ok2, _, class = pcall(UnitClass, u)
-                return { name = n, class = ok2 and Plain(class) and class or nil, unit = u }
+                local full = Plain(second) and type(second) == "string" and second ~= "" and (n .. " " .. second) or nil
+                t[#t + 1] = { name = n, full = full, class = ok2 and Plain(class) and class or nil, unit = u }
             end
         end
     end
-    return nil, hidden
+    return t, hidden
 end
 
+-- The group member with this name; nil + true when some names are hidden
 local function Member(name)
-    local short = ns.Roll.Short(name)
-    return Find(function(n) return ns.Roll.Short(n) == short end)
+    local Short = ns.Roll.Short
+    name = name:gsub("\194\160", " ")
+    local short = Short(name)
+    local group, hidden = Group()
+    if short == "" then return nil, hidden end
+    for _, m in ipairs(group) do
+        if Short(m.name) == short or (m.full and Short(m.full) == short) then return m end
+    end
+    if UnitIsUnit then
+        for _, m in ipairs(group) do
+            local ok, same = pcall(UnitIsUnit, name, m.unit)
+            if ok and Plain(same) and same == true then return m end
+        end
+    end
+    -- only the first name on one side: whole words, so "Ana" is not "Anabel Lee"
+    local first, hit, many = Short(name:match("^(%S+)") or name), nil, false
+    for _, m in ipairs(group) do
+        if not (m.full and name:find("%s")) and Short(m.name:match("^(%S+)") or m.name) == first
+            and not (m.name:find("%s") and name:find("%s")) then
+            if hit then many = true end
+            hit = hit or m
+        end
+    end
+    -- two people with that first name: in the group, but which one is not known
+    if many then return { name = name } end
+    return hit, hidden
 end
 
 local function IsBoss(unit)
+    if not unit then return false end
     for _, f in ipairs({ UnitIsGroupLeader, UnitIsGroupAssistant }) do
         if type(f) == "function" then
             local ok, v = pcall(f, unit)
@@ -71,7 +106,9 @@ local fmt, pat, order
 local function Result(text)
     if fmt ~= RANDOM_ROLL_RESULT then
         fmt, pat = RANDOM_ROLL_RESULT, nil
-        if type(fmt) == "string" and fmt ~= "" then pat, order = ns.Loot.Compile(fmt) end
+        if type(fmt) == "string" and fmt ~= "" then
+            pat, order = ns.Loot.Compile((fmt:gsub("|3%-%d+%((.-)%)", "%1")))   -- (grammar mark around the name)
+        end
     end
     if pat then
         local caps = { text:match(pat) }
@@ -86,8 +123,11 @@ local function Result(text)
     -- the sentence has grammar marks on some clients: the numbers, and the group member it starts with
     local v, lo, hi = text:match("(%d+)%D*%((%d+)%s*%-%s*(%d+)%)%D*$")
     if not v then return nil end
-    local m = Find(function(n) return text:sub(1, #n) == n end)
-    if m then return m.name, tonumber(v), tonumber(lo), tonumber(hi) end
+    for _, m in ipairs((Group())) do
+        for _, n in ipairs({ m.full or m.name, m.name }) do
+            if text:sub(1, #n + 1) == n .. " " then return n, tonumber(v), tonumber(lo), tonumber(hi) end
+        end
+    end
 end
 D.Result = Result
 
@@ -127,6 +167,23 @@ local function Key(links)
     return table.concat(t, ",")
 end
 
+-- What was read and why it was not used (settings.diceLog, last 40, from SavedVariables)
+local function Log(what, text)
+    local s = S()
+    if not s then return end
+    s.diceLog = type(s.diceLog) == "table" and s.diceLog or {}
+    table.insert(s.diceLog, { t = time and time() or 0, what = what, text = Plain(text) and tostring(text):gsub("|", "||"):sub(1, 160) or "(hidden)" })
+    while #s.diceLog > 40 do table.remove(s.diceLog, 1) end
+end
+
+-- A potion or food in a warning with other words ("use [potion]") is not loot
+local function Consumable(link)
+    local get = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    if not get then return false end
+    local ok, _, _, _, _, _, class = pcall(get, link)
+    return ok and class == 0
+end
+
 local function Start(e)
     pending = nil
     list[#list + 1] = { links = e.links, key = e.key, by = e.by, start = Now(), last = Now(), rolls = {} }
@@ -138,8 +195,12 @@ end
 
 function D:OnSay(event, text, sender)
     local s = S()
-    if not s or s.diceOn == false or not (Plain(text) and type(text) == "string") then return end
-    if not text:find("|Hitem:", 1, true) then return end
+    if not s or s.diceOn == false then return end
+    if issecret(text) then
+        if event == "CHAT_MSG_RAID_WARNING" then Log("warning hidden") end
+        return
+    end
+    if type(text) ~= "string" or not text:find("|Hitem:", 1, true) then return end
     sender = Plain(sender) and type(sender) == "string" and ns.Roll.Clean(sender) or nil
     local lead = event == "CHAT_MSG_RAID_WARNING" or event:find("LEADER$") ~= nil
     if not lead then
@@ -159,20 +220,26 @@ function D:OnSay(event, text, sender)
     if kind == "again" then Start(e); return end
     if cur and not cur.done and cur.key == e.key and Now() - cur.last < SAME then return end
     if kind == "start" then Start(e); return end
-    -- an item without "roll": it opens only if someone rolls after it
+    -- a raid warning with one item is a roll, also without the word
+    if event == "CHAT_MSG_RAID_WARNING" and #links == 1 and (kind == "bare" or not Consumable(links[1])) then Start(e); return end
+    -- other lines with an item and no "roll": it opens only if someone rolls after it
     if lead then e.sure = kind == "bare" and #links == 1; pending = e end
 end
 
 function D:OnRoll(text)
     local s = S()
-    if not s or s.diceOn == false or not (Plain(text) and type(text) == "string") then return end
-    if not text:find("%(%d+%s*%-%s*%d+%)") then return end
+    if not s or s.diceOn == false then return end
+    if issecret(text) then
+        local e = list[#list]
+        if e and not e.done and Now() - e.last < SAME then Log("system line hidden") end
+        return
+    end
+    if type(text) ~= "string" or not text:find("%(%d+%s*%-%s*%d+%)") then return end
     local name, value, lo, hi = Result(text)
-    if not name then return end
-    name = ns.Roll.Clean(name)
-    if not name then return end
+    name = name and ns.Roll.Clean(name)
+    if not name then Log("roll not read", text); return end
     local m, hidden = Member(name)
-    if not m and not hidden then return end      -- someone nearby, not in the group
+    if not m and not hidden then Log("not in the group", text); return end      -- someone nearby
     local cur = list[#list]
     if pending and Now() - pending.t > WAIT then pending = nil end
     if pending and (pending.sure or not cur or cur.done or Now() - cur.last > QUIET) then
@@ -185,9 +252,9 @@ function D:OnRoll(text)
     for _, r in ipairs(cur.rolls) do
         if r.short == short then r.extra = (r.extra or 0) + 1; D:Draw(); return end   -- only the first counts
     end
-    local ok, me = pcall(UnitName, "player")
-    cur.rolls[#cur.rolls + 1] = { name = m and m.name or name, short = short, class = m and m.class, value = value, lo = lo, hi = hi,
-        n = #cur.rolls + 1, me = ok and Plain(me) and ns.Roll.Short(me) == short or false }
+    local mine = m and m.unit == "player"      -- ("player" is the first of the group list)
+    cur.rolls[#cur.rolls + 1] = { name = name:match("^([^%-]+)") or name, short = short, class = m and m.class, value = value, lo = lo, hi = hi,
+        n = #cur.rolls + 1, me = mine or false }
     -- 1-100 first, then the other ranges (1-99 = off spec in many raids), highest first
     table.sort(cur.rolls, function(a, b)
         local fa, fb = a.lo == 1 and a.hi == 100, b.lo == 1 and b.hi == 100
@@ -284,6 +351,9 @@ local function Window()
     if f.name.SetWordWrap then f.name:SetWordWrap(false) end
     f.sub = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     f.sub:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -3)
+    f.sub:SetWidth(208)
+    f.sub:SetJustifyH("LEFT")
+    if f.sub.SetWordWrap then f.sub:SetWordWrap(false) end
     f.rows = {}
     for i = 1, ROWS do
         local l = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -343,6 +413,16 @@ function D:Draw(show)
     local rolls = e and e.rolls or {}
     local mine
     for i, r in ipairs(rolls) do if r.me then mine = i end end
+    -- who is winning (everyone with the same top roll: a tie)
+    local top = rolls[1]
+    if top then
+        local names = {}
+        for _, r in ipairs(rolls) do
+            if r.value == top.value and r.lo == top.lo and r.hi == top.hi then names[#names + 1] = r.me and L.D_ME or r.name end
+        end
+        local text = #names > 1 and L.D_TIE or e.done and L.D_TOP or L.D_WINNING
+        f.sub:SetText("|cffffd100" .. text:format(table.concat(names, ", "), top.value) .. "|r")
+    end
     for i, l in ipairs(f.rows) do
         local k = i
         if i == ROWS and #rolls > ROWS and mine and mine > ROWS then k = mine end   -- your own roll is always in the list
