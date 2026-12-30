@@ -4,6 +4,19 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "1.3.0",
+      en = {
+        "**/roll for an item:** when the raid leader or an assistant says \"roll for [item]\", or sends a raid warning with just the item, a window shows the item and everyone's `/roll`, highest first, with who is winning (or tied) and your place.",
+        "**Fair count:** only each player's first roll counts (rolling again is marked), and other ranges than 1-100 come after. The arrows show the last 10 items. It only reads the chat: it never rolls for you.",
+        "Try it with `/ninja dice test`. Turn it off in Options, on the roll tab.",
+        "**\"Good loot\" for an item someone else got:** in a raid, an item leaving the loot window counted as yours. Now it must really be in your bags.",
+      },
+      pt = {
+        "**/roll por um item:** quando o líder da raide ou um assistente diz \"roll for [item]\", ou manda um aviso de raide só com o item, uma janela mostra o item e o `/roll` de cada um, do maior para o menor, com quem está ganhando (ou empatado) e a sua posição.",
+        "**Contagem justa:** só vale a primeira rolagem de cada jogador (rolar de novo fica marcado), e faixas diferentes de 1-100 ficam depois. As setas mostram os últimos 10 itens. Só lê o chat: nunca rola por você.",
+        "Teste com `/ninja dice test`. Para desligar: Opções, na aba de rolagem.",
+        "Correção: **\"Loot bom\" de item que outra pessoa pegou:** em raide, um item que saía da janela de saque contava como seu. Agora ele precisa estar mesmo nas suas bolsas.",
+      } },
     { v = "1.2.1",
       en = {
         "**Roll choices not marked:** when the loot line wrote a player's name differently from the group list (invisible space, first name only), the choice (Greed...) was not shown. Names are now matched loosely, and the game itself is asked which group member a name is.",
